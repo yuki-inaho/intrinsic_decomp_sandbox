@@ -43,3 +43,7 @@ bench: build-go
 # Go micro-benchmarks: 2D solve per kernel set, cache-blocking ablation, whole solver (docs/benchmark_go.txt)
 bench-go:
     cd go && go test ./vfft ./decomp -run XXX -bench . -benchtime 20x | tee ../docs/benchmark_go.txt
+
+# Synthetic ground-truth evaluation (docs/synthetic_eval.json)
+eval: build-go
+    uv run python benchmarks/eval_synthetic.py --out docs/synthetic_eval.json
