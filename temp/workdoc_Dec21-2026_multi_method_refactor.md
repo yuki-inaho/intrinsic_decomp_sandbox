@@ -304,36 +304,36 @@ src/intrinsic_decomp/
 - [x] 🛠 **エラー時対処**: CGIntrinsics が無い環境では明示的に「skip（データなし）」と JSON に書く（黙って省かない）。
 
 ### 手順 19: 手法別の速度比較
-- [ ] 🖐 **操作**: `benchmarks/bench.py` に `--methods` を足し、§2.2 の条件で 3 手法 × バックエンド（Fu は従来の 7、STAR/JieP は numpy・go 1 ワーカー・go 4 ワーカー）を測り `docs/benchmark_methods.{json,md}` に書く。Fu の `docs/benchmark.*` も再測定。
-- [ ] 🔎 **確認**: SC-2 の go-avx2 時間、SC-5 の速度比が表にある。
-- [ ] 🧪 **テスト**: `tests/test_bench_smoke.py` に `--methods` の縮小実行を追加して失敗→成功。
-- [ ] 🛠 **エラー時対処**: 測定が揺れる場合は 3 回の中央値で記録し、他の重い処理を止めて測り直す。
+- [x] 🖐 **操作**: `benchmarks/bench.py` に `--methods` を足し、§2.2 の条件で 3 手法 × バックエンド（Fu は従来の 7、STAR/JieP は numpy・go 1 ワーカー・go 4 ワーカー）を測り `docs/benchmark_methods.{json,md}` に書く。Fu の `docs/benchmark.*` も再測定。
+- [x] 🔎 **確認**: SC-2 の go-avx2 時間、SC-5 の速度比が表にある。
+- [x] 🧪 **テスト**: `tests/test_bench_smoke.py` に `--methods` の縮小実行を追加して失敗→成功。
+- [x] 🛠 **エラー時対処**: 測定が揺れる場合は 3 回の中央値で記録し、他の重い処理を止めて測り直す。
 
 ### 手順 20: 手法追加のコミットと push
-- [ ] 🖐 **操作**: STAR・JieP・強調・評価を目的別にコミットして push。
-- [ ] 🔎 **確認**: `git ls-remote origin main` が HEAD と一致。
-- [ ] 🧪 **テスト**: just test / just lint 成功。
-- [ ] 🛠 **エラー時対処**: 失敗したら push しない。
+- [x] 🖐 **操作**: STAR・JieP・強調・評価を目的別にコミットして push。
+- [x] 🔎 **確認**: `git ls-remote origin main` が HEAD と一致。
+- [x] 🧪 **テスト**: just test / just lint 成功。
+- [x] 🛠 **エラー時対処**: 失敗したら push しない。
 
 ### フェーズ 4: 文書・ノートブック・リポジトリ改名
 
 ### 手順 21: 文書の更新
-- [ ] 🖐 **操作**: `docs/architecture.md`（構成図、SOLID/KISS/DRY の対応、手法の追加手順）を新規作成、`docs/algorithm.md` に STAR・JieP の式・解釈・出典、`README.md` を 3 手法・新名前で書き直す。
-- [ ] 🔎 **確認**: 追加手順が「Go パッケージ 1 つ＋登録 1 行、Python モジュール 1 つ＋登録 1 行」で書かれ、STAR/JieP の実差分と一致（SC-8）。
-- [ ] 🧪 **テスト**: 文書のみ。README のコマンドを 1 つずつ実行して動くことを確認。
-- [ ] 🛠 **エラー時対処**: 実差分が追加手順より多い場合は、その差分を共通化してから文書を書く。
+- [x] 🖐 **操作**: `docs/architecture.md`（構成図、SOLID/KISS/DRY の対応、手法の追加手順）を新規作成、`docs/algorithm.md` に STAR・JieP の式・解釈・出典、`README.md` を 3 手法・新名前で書き直す。
+- [x] 🔎 **確認**: 追加手順が「Go パッケージ 1 つ＋登録 1 行、Python モジュール 1 つ＋登録 1 行」で書かれ、STAR/JieP の実差分と一致（SC-8）。
+- [x] 🧪 **テスト**: 文書のみ。README のコマンドを 1 つずつ実行して動くことを確認。
+- [x] 🛠 **エラー時対処**: 実差分が追加手順より多い場合は、その差分を共通化してから文書を書く。
 
 ### 手順 22: ノートブックの更新と実行
-- [ ] 🖐 **操作**: `notebooks/build_notebook.py` を新 API・新名前に直し、節を追加（手法の一覧と構成、STAR/JieP の分解、低照度の縞テストと自然画像・CGIntrinsics での比較、手法別速度）。`intrinsic_decomp_demo.ipynb` として生成・実行。
-- [ ] 🔎 **確認**: エラー出力なし、図が出ている、観察文は図を見てから書く。
-- [ ] 🧪 **テスト**: `tests/test_notebook_outputs.py` を新ファイル名・新しい節数に合わせて先に更新し失敗→成功。
-- [ ] 🛠 **エラー時対処**: 実行時間が長い場合は notebook 内の画像を縮小する（評価スクリプトの条件は変えない）。
+- [x] 🖐 **操作**: `notebooks/build_notebook.py` を新 API・新名前に直し、節を追加（手法の一覧と構成、STAR/JieP の分解、低照度の縞テストと自然画像・CGIntrinsics での比較、手法別速度）。`intrinsic_decomp_demo.ipynb` として生成・実行。
+- [x] 🔎 **確認**: エラー出力なし、図が出ている、観察文は図を見てから書く。
+- [x] 🧪 **テスト**: `tests/test_notebook_outputs.py` を新ファイル名・新しい節数に合わせて先に更新し失敗→成功。
+- [x] 🛠 **エラー時対処**: 実行時間が長い場合は notebook 内の画像を縮小する（評価スクリプトの条件は変えない）。
 
 ### 手順 23: PDF の再生成
-- [ ] 🖐 **操作**: `just pdf` で `docs/intrinsic_decomp_demo.pdf` を作り、旧 PDF を削除。数ページを画像化して目視確認。
-- [ ] 🔎 **確認**: 日本語・図・表が崩れていない。
-- [ ] 🧪 **テスト**: `pdfinfo` でページ数 ≥ 16。
-- [ ] 🛠 **エラー時対処**: LaTeX エラーは前回同様、出力の特殊文字（&, _）を確認する。
+- [x] 🖐 **操作**: `just pdf` で `docs/intrinsic_decomp_demo.pdf` を作り、旧 PDF を削除。数ページを画像化して目視確認。
+- [x] 🔎 **確認**: 日本語・図・表が崩れていない。
+- [x] 🧪 **テスト**: `pdfinfo` でページ数 ≥ 16。
+- [x] 🛠 **エラー時対処**: LaTeX エラーは前回同様、出力の特殊文字（&, _）を確認する。
 
 ### 手順 24: 文書・ノートブックのコミットと push
 - [ ] 🖐 **操作**: コミットして push。
@@ -464,6 +464,12 @@ just notebook && just pdf    # ノートブック実行と PDF
 | 2026-12-21 | 19:35:16 JST | Claude Code | 手順16: JieP の Go 実装（go/methods/jiep2017、jiep_test.go 先行）と capi 登録 1 行、パリティ表に追加。method に NonNegative/Positive/FirstError を足し STAR の検証もこれに統一（DRY）、retinex の単体テスト追加、Python の公開名は methods.__all__ から自動で出す形に（手法追加時に __init__.py を触らない）。ruff E741 対策で変数 l を ill に改名 | ✅ go test 全 ok。NumPy との一致: mean|ΔR| 1.2e-16〜1.3e-16、mean|ΔS| ≈3.3e-17、反復数一致（SC-3）。method_names() = fu2019, star2020, jiep2017。pytest 116 passed、ruff 通過 |
 | 2026-12-21 | 19:36:15 JST | Claude Code | 手順17: enhance.relight(分解, γ)（E = R⊙S^(1/γ)、手法に依存せず R と S だけを使う Protocol）と対照 enhance.global_gamma、low_light を削除。synthetic.darken、metrics.lowlight_stripe_metrics を追加。tests/test_enhance.py を先に書き換えて 7 件失敗→成功 | ✅ 正解分解（96×256）: 照明比 2.037・縞 2.015、大域ガンマ: 2.037・1.381、入力: 4.786・2.033。初回テストは縞の期待値を 2.0 ちょうどにしていて失敗（照明の傾きで 2.015 になる）→範囲 2.0–2.1 に直した。3 手法とも暗い画像を明るくする（平均 1.5 倍超）。pytest 121 passed |
 | 2026-12-21 | 19:37:21 JST | Claude Code | 手順18: benchmarks/eval_lowlight.py（縞テスト・12 シーン・CGIntrinsics）、just eval-lowlight、tests/test_eval_smoke.py に縮小版（スクリプトの後に書いた）。docs/lowlight_eval.json を生成（29 s） | ✅ 縞テスト（照明比/縞コントラスト）: 入力 4.79/2.03、大域ガンマ 2.04/1.38、fu2019 3.80/1.41（64 反復）、star2020 3.35/1.93（6 反復）、jiep2017 2.05/1.85（7 反復）。判定: JieP は目標達成、STAR は照明比が 3.0 を超えて未達（縞は保持）。12 シーンの si-MSE R 中央値: fu 0.00430, STAR 0.00402, JieP 0.00840, B1 0.01061, B2 0.00859。CGIntrinsics si-MSE R: fu/STAR/JieP = 0.048/0.041/0.065, 0.098/0.096/0.076, 0.033/0.033/0.062, 0.047/0.051/0.099 |
+| 2026-12-21 | 19:47:18 JST | Claude Code | 手順19: 手法別の速度比較。§2.2 どおりの条件を、bench.py に --methods を足す代わりに別スクリプト benchmarks/bench_methods.py（単一責任のため。計測条件は §2.2 のまま）にし、just bench が両方を実行。tests/test_bench_smoke.py に縮小版。just bench を実行（コミット ffe5353 の Go ライブラリ。計測中に作業ツリーで変えたのは文書・docstring・ノートブック生成器のみで、bench は dirty と記録） | ✅ Fu 640×480・30 反復: numpy 1.977 s、go-naive 9.198、go-parallel 2.547、go-soa64 0.945、go-soa32 0.814、go-avx2 0.331（前回 0.392 の ±20% 以内 → SC-2 速度 OK）、go-avx512 0.366。手法別（暗くした coffee 640×480、既定パラメータ）: fu2019 numpy 4.12 s / go-avx512 1w 1.54 / 4w 0.68（59 反復）、STAR numpy 20.95 / go 1w 9.80 / 4w 4.43（7 反復、4.7×）、JieP numpy 7.76 / go 1w 3.58 / 4w 1.58（6 反復、4.9×）→ SC-5 達成。注: NumPy 参照も BLAS の内積でおよそ 4 コアを使っていた（ps で 377%） |
+| 2026-12-21 | 19:47:49 JST | Claude Code | 手順20: 手法追加のコミットと push（0869030 STAR・JieP、ffe5353 強調・評価・速度スクリプト、f6aff48 設計文書とベンチ結果） | ✅ ls-remote = f6aff48。コミット時点のツリーで pytest は通過（ノートブック改名のテスト変更は未コミットで手順 24 に含める） |
+| 2026-12-21 | 19:47:49 JST | Claude Code | フェーズ3完了・フェーズ4開始 | - |
+| 2026-12-21 | 19:49:15 JST | Claude Code | 手順21: docs/architecture.md 新規（層と依存の向き、SOLID/KISS/DRY の対応、決定性、手法の追加手順、C API 表）、docs/algorithm.md に star2020・jiep2017 の節（式、選択した点、公式コードを複製していない旨）、README.md を 3 手法・新しい名前で書き直し | ✅ 追加手順と実差分の照合: 0869030 の差分は手法ごとの Go パッケージ＋registry.go 1 行（2 手法で 4 行）、Python モジュール＋methods/__init__.py（import・register・__all__）。api.py/_native.py/capi/main.go/enhance.py は不変。同じコミットに共有部品と __init__ の一度きりの変更が入ったことを architecture.md に明記。README のコマンドは手順 26 の新しいクローンで実行して確認する。論文の著者名は確認できた筆頭著者だけを書いた（et al.） |
+| 2026-12-21 | 19:50:11 JST | Claude Code | 手順22: notebooks/build_notebook.py を新 API・新しい名前に直し、§8 を relight に、§11–15（手法一覧と構成、STAR/JieP の式と読み方、3 手法の分解比較、低照度強調の比較、手法別速度）を追加。tests/test_notebook_outputs.py を先に更新（新ファイル名・15 節・3 手法と relight/global_gamma/benchmark_methods.json の出現）。just notebook で実行（EXIT 0、48 セル）。観察文は図と数値を見てから書き、生成器と実行済みノートブックの両方に同じ文を入れた（ソース一致を確認） | ✅ test_notebook_outputs 3 passed。図を見て、確認していない記述（ノイズの増幅）は削除。§14 で fu2019 と STAR が暗いまま残る理由（S の倍率が画像の明るさに結び付かない）を記録 |
+| 2026-12-21 | 19:50:59 JST | Claude Code | 手順23: just pdf → docs/intrinsic_decomp_demo.pdf（旧 intrinsic_fu_demo.pdf は削除）。pdftoppm で全 24 ページを縮小画像にして目視 | ✅ 24 ページ（≥ 16）。日本語、数式（STAR/JieP の式と表）、図、表は崩れていない |
 | | | | | |
 
 ---

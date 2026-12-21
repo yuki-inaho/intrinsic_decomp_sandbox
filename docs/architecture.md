@@ -46,7 +46,7 @@ NumPy 参照との差は STAR・JieP で平均 1e-16 程度、Fu の float64 系
 
 ## 手法を追加する手順
 
-STAR と JieP はこの手順だけで追加しました（コミット 0869030 の差分）。
+STAR と JieP を足したコミット 0869030 では、`api.py`・`_native.py`・`go/capi/main.go`・`enhance.py` を変えていません。手法ごとの変更は下の 1〜5 に収まっています。同じコミットで、2 手法が共有する部品（`go/methods/internal/retinex`、`methods/_retinex.py`、`method` パッケージの検証補助）と、公開名を `methods.__all__` から自動で出す `__init__.py` の変更を一度だけ入れました（以後の追加では不要）。
 
 1. **Go:** `go/methods/<name>/` に `method.Method` を実装するパッケージを作る（パラメータ配列の並びを doc コメントに書く）。
 2. **Go:** `go/capi/registry.go` の一覧に 1 行足す。

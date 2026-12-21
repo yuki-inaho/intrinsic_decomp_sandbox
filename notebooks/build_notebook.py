@@ -1,4 +1,4 @@
-"""Build notebooks/intrinsic_fu_demo.ipynb (unexecuted); run `just notebook` afterwards to execute it."""
+"""Build notebooks/intrinsic_decomp_demo.ipynb (unexecuted); run `just notebook` afterwards to execute it."""
 
 import nbformat as nbf
 
@@ -14,13 +14,17 @@ def code(s):
 
 
 md(r"""
-# 内在画像分解 Fu, Zhang & Xiao (ICME 2019) の Go＋Python 実装：動作確認ノート
+# 変分法の内在画像分解（Fu 2019・STAR 2020・JieP 2017）の Go＋Python 実装：動作確認ノート
 
-論文: G. Fu, Q. Zhang, C. Xiao, *Towards High-Quality Intrinsic Images in the Wild*, ICME 2019.
-パッケージ: `intrinsic_decomp`（このリポジトリ）。ソルバ本体は Go（AVX2 / AVX-512 カーネルを含む 6 バックエンド）、
-`numpy` バックエンドは式どおりの参照実装。
+パッケージ: `intrinsic_decomp`（このリポジトリ）。画像 $I$ を反射率 $R$ とシェーディング（照明）$S$ に $I\approx R\times S$ で分ける 3 手法を、同じ API で呼べる。
 
-このノートで確かめること:
+* `fu2019`: G. Fu, Q. Zhang, C. Xiao, *Towards High-Quality Intrinsic Images in the Wild*, ICME 2019（§1–10）
+* `star2020`: J. Xu et al., *STAR: A Structure and Texture Aware Retinex Model*, IEEE TIP 2020（§11–15）
+* `jiep2017`: B. Cai et al., *A Joint Intrinsic-Extrinsic Prior Model for Retinex*, ICCV 2017（§11–15）
+
+ソルバ本体は Go（fu2019 は AVX2 / AVX-512 カーネルを含む 6 バックエンド、STAR・JieP は並列 PCG の `go`）、`numpy` バックエンドは式どおりの参照実装。
+
+このノートで確かめること（§1–10 は fu2019、§11–15 は 3 手法の比較）:
 
 1. 論文の式と、この実装での読み方
 2. 利用できるバックエンド
@@ -31,7 +35,12 @@ md(r"""
 7. アブレーション（論文 Table 1 相当）
 8. 応用：低照度強調（論文 §4.3）
 9. CPU 実行時間の比較
-10. データセット調査と、取得できなかったもの
+10. データセット調査と CGIntrinsics での例題
+11. 手法の一覧と構成（手法を足す手順）
+12. STAR と JieP の式と、この実装での読み方
+13. 3 手法の分解の比較（合成画像・自然画像・CGIntrinsics）
+14. 低照度強調の比較（縞テスト・暗くした自然画像）
+15. 手法別の実行時間
 """)
 
 md(r"""
@@ -72,6 +81,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import intrinsic_decomp as ifu
 from intrinsic_decomp import synthetic, baselines, metrics, images, enhance, _native
+from skimage.transform import resize
 
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 plt.rcParams.update({"figure.dpi": 90, "axes.titlesize": 9, "font.size": 8})
@@ -97,8 +107,8 @@ CPU が対応していないバックエンドを指定すると `BackendUnavail
 
 code(r"""
 print("library", _native.version(), "| python", platform.python_version(), "| numpy", np.__version__)
-for b in ifu.BACKENDS:
-    reason = None if b == "numpy" else _native.backend_unavailable_reason(b)
+for b in ifu.backends("fu2019"):
+    reason = None if b == "numpy" else _native.backend_unavailable_reason("fu2019", b)
     print(f"{b:12s}", "available" if reason is None else f"unavailable: {reason}")
 res = ifu.decompose(synthetic.make_scene(0, "patches", size=(64, 64)).image, backend="auto")
 print("auto ->", res.backend, "| iterations", res.iterations, "| converged", res.converged)
@@ -243,15 +253,15 @@ md(r"""
 
 code(r"""
 img = images.load("coffee")
-snap = {k: ifu.decompose(img, ifu.Params(max_iter=k, eps_r=0, eps_s=0), backend="auto") for k in (1, 10, 20)}
+snap = {k: ifu.decompose(img, params=ifu.Fu2019Params(max_iter=k, eps_r=0, eps_s=0), backend="auto") for k in (1, 10, 20)}
 full = ifu.decompose(img, backend="auto")
 show_row([norm01(snap[k].reflectance) for k in (1, 10, 20)] + [norm01(full.reflectance)],
          ["R, iteration 1", "R, iteration 10", "R, iteration 20", f"R, converged ({full.iterations})"], height=2.0)
 show_row([snap[k].shading for k in (1, 10, 20)] + [full.shading],
          ["S, iteration 1", "S, iteration 10", "S, iteration 20", "S, converged"], height=2.0)
 fig, ax = plt.subplots(figsize=(5, 2.6))
-ax.semilogy(np.arange(1, full.iterations + 1), full.eps_r, label="eps_R")
-ax.semilogy(np.arange(1, full.iterations + 1), full.eps_s, label="eps_S")
+ax.semilogy(np.arange(1, full.iterations + 1), full.history["eps_r"], label="eps_R")
+ax.semilogy(np.arange(1, full.iterations + 1), full.history["eps_s"], label="eps_S")
 ax.axhline(1e-3, color="gray", ls="--", lw=0.8, label="tolerance 0.001")
 ax.set_xlabel("iteration"); ax.legend(); fig.tight_layout(); plt.show()
 """)
@@ -269,7 +279,7 @@ names = {"full": "full (L0)", "A1_no_fr": "A1 no f_r", "A2_l1": "A2 L1", "A3_l2"
 for k, v in abl.items():
     print(f"{names[k]:12s} median si-MSE R = {v:.5f}")
 sc = synthetic.make_scene(1, "stripes_text")
-outs = {s: ifu.decompose(sc.image, ifu.Params(sparsity=s), backend="go-soa64") for s in ("l0", "l1", "l2")}
+outs = {s: ifu.decompose(sc.image, params=ifu.Fu2019Params(sparsity=s), backend="go-soa64") for s in ("l0", "l1", "l2")}
 show_row([sc.reflectance] + [norm01(outs[s].reflectance) for s in ("l0", "l1", "l2")],
          ["GT reflectance", "L0 (paper)", "L1", "L2"])
 """)
@@ -282,26 +292,27 @@ md(r"""
 md(r"""
 ## 8. 応用：低照度強調（論文 §4.3）
 
-暗くした画像を分解し、$S'=S^{1/\gamma}$（$\gamma=2.2$）として $R'=I/S'$ を強調画像とする。
+暗くした画像（`synthetic.darken`: 0.25 倍してガンマ 1.5）を分解し、照明をガンマで圧縮して戻す。
+論文 §4.3 の式は $I/S^{1/\gamma}=R\odot S^{1-1/\gamma}$ だが、§14 で 3 手法を同じ条件で比べるため、このパッケージでは全手法共通の
+`enhance.relight`: $E=R\odot S^{1/\gamma}$（$\gamma=2.2$、JieP・STAR の強調手順）を使う。
 """)
 
 code(r"""
 img = images.load("coffee")
-dark = img * 0.25
+dark = synthetic.darken(img)
 res = ifu.decompose(dark, backend="auto")
-bright = enhance.low_light(dark, res.shading)
-res0 = ifu.decompose(dark, ifu.Params(lambda_a=0.0), backend="auto")  # reference only: no absolute-scale term
-bright0 = enhance.low_light(dark, res0.shading)
-show_row([dark, bright, bright0, img], ["dark input (x0.25)", "enhanced (paper defaults)", "enhanced, lambda_a = 0 (reference)", "original"])
-print("mean brightness: dark %.3f | enhanced %.3f | lambda_a=0 %.3f | original %.3f" % (dark.mean(), bright.mean(), bright0.mean(), img.mean()))
+res0 = ifu.decompose(dark, params=ifu.Fu2019Params(lambda_a=0.0), backend="auto")  # reference only: no absolute-scale term
+bright, bright0 = enhance.relight(res), enhance.relight(res0)
+show_row([dark, bright, bright0, img], ["dark input", "relit (paper defaults)", "relit, lambda_a = 0 (reference)", "original"])
+print("mean brightness: dark %.3f | relit %.3f | lambda_a=0 %.3f | original %.3f" % (dark.mean(), bright.mean(), bright0.mean(), img.mean()))
 print("median shading: paper defaults %.3f | lambda_a=0 %.3f" % (np.median(res.shading), np.median(res0.shading)))
 """)
 
 md(r"""
-**観察**: 論文の既定パラメータでは明るさの上がり方が小さい（平均輝度で約 1.5 倍）。
-絶対スケール項が暗い画像でも $S$ を $\bar S=0.5$ 付近に保つため、$S^{1/2.2}$ で割っても大きくは明るくならない。
-参考として $\lambda_a=0$（絶対スケール項なし）にすると $S$ の中央値が 0.41 から 0.26 に下がり、平均輝度は 0.143 から 0.172 に上がるが、元画像（0.387）には遠い。
-論文 Fig. 5 のような強い強調を得るには、この応用ではスケール項や $\gamma$ の扱いを変える必要があると考えられる（推測。論文には応用時のパラメータの記載がない）。
+**観察**: 論文の既定パラメータでは明るさの上がり方が小さい（平均輝度 0.037 → 0.059）。
+絶対スケール項が暗い画像でも $S$ を $\bar S=0.5$ 付近に保つ（中央値 0.378）ため、$S^{1/2.2}$ を掛け直しても全体はあまり明るくならない。
+参考として $\lambda_a=0$（絶対スケール項なし）にすると $S$ の中央値が 0.134 に下がり、平均輝度は 0.104 まで上がるが、元画像（0.387）には遠い。
+低照度補正には §14 の JieP のほうが向いている。
 """)
 
 md(r"""
@@ -327,10 +338,10 @@ fig.tight_layout(); plt.show()
 
 code(r"""
 img = synthetic.make_scene(0, "patches", size=(256, 256)).image
-p = ifu.Params(max_iter=20, eps_r=0, eps_s=0)
-for b in ifu.available_backends():
-    ifu.decompose(img, p, backend=b)  # warm-up (plan construction, page faults)
-    t = [ifu.decompose(img, p, backend=b).elapsed_s for _ in range(3)]
+p = ifu.Fu2019Params(max_iter=20, eps_r=0, eps_s=0)
+for b in ifu.available_backends("fu2019"):
+    ifu.decompose(img, params=p, backend=b)  # warm-up (plan construction, page faults)
+    t = [ifu.decompose(img, params=p, backend=b).elapsed_s for _ in range(3)]
     print(f"{b:12s} {1000 * np.median(t):8.1f} ms  (256x256, 20 iterations, live)")
 """)
 
@@ -400,10 +411,182 @@ LMSE（局所誤差）では 4 枚中 3 枚で本手法が B2 より小さい。
 
 4 枚だけの結果なので、手法の良し悪しを数値で言い切れる量ではない。
 """)
+md(r"""
+## 11. 手法の一覧と構成
+
+3 手法は同じ `intrinsic_decomp.decompose(image, method, params=..., backend=..., workers=...)` で呼べ、同じ形の結果（`Decomposition`）を返す。
+手法の追加は「Go のパッケージ 1 つ＋登録 1 行」「Python のモジュール 1 つ＋登録 1 行」で済み、C API・`decompose`・低照度強調・評価スクリプトは変えない（`docs/architecture.md`）。
+STAR と JieP はこの手順だけで追加した。
+""")
+
+code(r"""
+for name in ifu.method_names():
+    m = ifu.get_method(name)
+    avail = ifu.available_backends(name)
+    print(f"{name:9s} {m.summary}")
+    print(f"{'':9s} params {m.params_type.__name__}, history {m.history_names}, backends {avail}")
+print()
+print(ifu.Star2020Params())
+print(ifu.Jiep2017Params())
+""")
+
+md(r"""
+## 12. STAR と JieP の式と、この実装での読み方
+
+どちらも RGB を HSV に変え、明度 $O=V=\max_c I$ を照明 $L$ と反射率 $R_v$ に分ける。RGB の反射率は $R=I\odot R_v/(V+\sigma)$（色相と彩度を保つ）、シェーディングは $S=L$。
+
+**STAR**（Eq. 9, 10, 13, 16）:
+$$\min_{L,R}\ \|O-L\odot R\|^2+\alpha\|S_0\odot\nabla L\|^2+\beta\|T_0\odot\nabla R\|^2,\quad
+S_0=\frac{1}{|\mathrm{box}_3(\nabla L)|^{\gamma_s}+\varepsilon_w},\ T_0=\frac{1}{|\mathrm{box}_3(\nabla R)|^{\gamma_t}+\varepsilon_w}$$
+$\gamma_s=1.5>1$ で大きな構造を照明に、$\gamma_t=0.5<1$ で細かい質感を反射率に回す。$L_0=R_0=O^{0.5}$、重み地図を 4 回作り直し、その間に最大 20 回の交互更新（$L$ と $R$ の相対変化のどちらかが 0.01 以下で打ち切り）。
+$\alpha=0.001,\ \beta=0.0001$。
+
+**JieP**（Eq. 1–3, 12, 13）:
+$$E=\|L\odot R-O\|^2+\alpha\sum_d\sum\frac{|\nabla_d L|}{|\mathrm{box}_3(\nabla_d L)|+\varepsilon_w}+\beta\|\nabla R\|_1+\lambda\|L-B\|^2,\quad B=\max_{3\times3}V$$
+形状事前（局所変動の偏差）は構造では 1、質感では大きくなるので、照明に質感が入るのを抑える。明チャンネル $B$ が照明の大きさを決める。
+IRLS で重み付き 2 次形式にし、$L_0=O$、$R_0=1$、最大 20 回。$\alpha=0.001,\ \beta=0.0001,\ \lambda=0.25$。
+
+どちらも線形方程式 $(\mathrm{diag}(a)+\sum_d D_d^\top W_d D_d)x=b$ を Jacobi 前処理付き共役勾配法で解く（Go は行単位の並列化、ワーカー数で結果は変わらない）。
+
+| 点 | 論文 | この実装 |
+| :--- | :--- | :--- |
+| 重みの分母の小定数 $\varepsilon_w$ | 値の記載なし | 0.01 |
+| JieP の形状重み | 読めた版では式が崩れていた | $u_d=1/((|\nabla_d L|+\varepsilon_w)(|\mathrm{box}_3\nabla_d L|+\varepsilon_w))$（式 2 の比の IRLS として再構成） |
+| 境界 | 記載なし | Neumann（端の差分は 0） |
+| 公式コード | MATLAB | 複製していない（ライセンスを確認できなかったため、論文の式から実装） |
+""")
+
+md(r"""
+## 13. 3 手法の分解の比較
+
+まず §3 の正解付き合成 12 シーン（反射率・シェーディングの si-MSE の中央値、`docs/lowlight_eval.json`）。STAR と JieP は低照度補正のための手法なので、ここでは基準を設けず測るだけにした。
+""")
+
+code(r"""
+le = json.loads((ROOT / "docs" / "lowlight_eval.json").read_text())
+print("median over 12 scenes | si-MSE R | si-MSE S")
+for k, v in le["synthetic"]["median"].items():
+    print(f"{k:21s} | {v['si_mse_r']:.5f}  | {v['si_mse_s']:.5f}")
+sc = synthetic.make_scene(0, "patches")
+outs = {m: ifu.decompose(sc.image, m, backend="auto") for m in ifu.method_names()}
+show_row([sc.reflectance] + [norm01(outs[m].reflectance) for m in outs], ["GT reflectance"] + [f"{m} R" for m in outs])
+show_row([sc.shading] + [outs[m].shading / outs[m].shading.max() for m in outs], ["GT shading"] + [f"{m} S" for m in outs])
+""")
+
+md(r"""
+自然画像（CC0）とCGIntrinsics の 1 枚（正解反射率つき）。シェーディングは各手法とも最大値で正規化して表示する。
+""")
+
+code(r"""
+from intrinsic_decomp import datasets
+cases = [("coffee", images.load("coffee"), None)]
+smp = datasets.cgintrinsics_samples()[2]
+cases.append((f"CGI {smp.scene[:6]}", smp.image, smp.reflectance))
+for title, img, gt in cases:
+    outs = {m: ifu.decompose(img, m, backend="auto") for m in ifu.method_names()}
+    show_row([img] + [norm01(outs[m].reflectance) for m in outs], [title] + [f"{m} R" for m in outs], height=2.0)
+    show_row(([gt] if gt is not None else [img]) + [outs[m].shading / outs[m].shading.max() for m in outs],
+             (["GT reflectance"] if gt is not None else ["input"]) + [f"{m} S" for m in outs], height=2.0)
+print("CGIntrinsics si-MSE R (docs/lowlight_eval.json):")
+for row in le["cgintrinsics"]["samples"]:
+    print(f"  {row['scene'][:6]}  " + "  ".join(f"{m} {row[m]:.4f}" for m in ifu.method_names()))
+""")
+
+md(r"""
+**観察**:
+
+* 合成 12 シーンでは STAR の反射率 si-MSE の中央値（0.0040）が fu2019（0.0043）とほぼ同じで最も小さく、JieP（0.0084）は輝度シェーディングのベースライン B2（0.0086）と同程度。
+* STAR のシェーディングは非常に滑らかで、合成データの正解シェーディングに見た目が最も近い。その分、物体の形による陰影（カップの丸み、CGIntrinsics の家具の陰）まで均してしまい、自然画像ではぼけた明暗の塊になる。
+* JieP のシェーディングは明チャンネル $B=\max_{3\times3}V$ に引き寄せられるので、物体の輪郭や明るい物体の形がそのまま入る。反射率はその分平らになり、色が強く出る（合成データの反射率が実際より鮮やか）。正解との誤差は大きいが、§14 の強調では模様と色が残る方向に働く。
+* fu2019 のシェーディングは反射率の境界（パッチの多角形、木目）が写る。
+* CGIntrinsics の 4 枚の反射率 si-MSE は、3 枚で STAR か fu2019 が最小、1 枚（55ccb5）で JieP が最小。4 枚では手法の優劣は言い切れない。
+""")
+
+md(r"""
+## 14. 低照度強調の比較
+
+**縞テスト**（作業書 §2.2 で事前に固定）: 照明が左 0.05 → 右 0.4（8 倍）に変わる中に、幅 2 画素の縦縞（反射率 0.45 / 0.9、2 倍）がある灰色画像。
+各手法で分解して `enhance.relight`（$E=R\odot S^{1/2.2}$）で戻し、
+「照明比」（右 1/4 列と左 1/4 列の平均の比。入力 4.79、完全な分解なら大域ガンマと同じ 2.04）と
+「暗部の縞コントラスト」（左 1/4 列で明縞÷暗縞。入力 2.03、完全な分解なら 2.01、大域ガンマ `enhance.global_gamma` では 1.38）を測る。
+目標（提案目標）は STAR・JieP がそれぞれ照明比 ≤ 3.0 かつ縞コントラスト ≥ 1.6。
+""")
+
+code(r"""
+img = synthetic.lowlight_stripes()
+rows = {"input": img, "global_gamma": enhance.global_gamma(img)}
+for m in ifu.method_names():
+    rows[m] = enhance.relight(ifu.decompose(img, m, backend="auto"))
+print("                 illumination ratio   stripe contrast (dark side)")
+for k, e in rows.items():
+    ill, st = metrics.lowlight_stripe_metrics(e)
+    print(f"{k:16s} {ill:10.2f}            {st:10.2f}")
+print("meets target:", le["stripes"]["meets_target"])
+fig, ax = plt.subplots(figsize=(7, 2.6))
+for k, e in rows.items():
+    ax.plot(e.mean(axis=2)[0, :64], label=k, lw=1)
+ax.set_xlabel("column (left quarter: darkest part)"); ax.set_ylabel("value"); ax.legend(fontsize=7, ncol=3); fig.tight_layout(); plt.show()
+show_row([rows[k][:, :128] for k in rows], list(rows), height=1.6)
+""")
+
+md(r"""
+**暗くした自然画像**（CC0／パブリックドメイン 4 枚と CGIntrinsics 1 枚を `synthetic.darken` で暗くしたもの）。左から入力、大域ガンマ、3 手法の `relight`、元画像。
+""")
+
+code(r"""
+darks = [(name, images.load(name)) for name in images.NATURAL_IMAGES] + [(f"CGI {smp.scene[:6]}", smp.image)]
+for name, img in darks:
+    dark = synthetic.darken(img)
+    outs = [enhance.relight(ifu.decompose(dark, m, backend="auto")) for m in ifu.method_names()]
+    show_row([dark, enhance.global_gamma(dark)] + outs + [img],
+             [f"{name} (dark)", "global gamma"] + list(ifu.method_names()) + ["original"], height=1.9)
+    print(name, "mean brightness | dark %.3f | gamma %.3f | " % (dark.mean(), enhance.global_gamma(dark).mean())
+          + " | ".join(f"{m} {o.mean():.3f}" for m, o in zip(ifu.method_names(), outs)) + " | original %.3f" % img.mean())
+""")
+
+md(r"""
+**観察**:
+
+* **縞テスト**: JieP は照明比 2.05（理想 2.04）まで照明むらを縮め、暗部の縞コントラストも 1.85 と入力（2.03）に近く保った。目標（照明比 ≤ 3.0、縞 ≥ 1.6）を満たす。
+  STAR は縞を最もよく保つ（1.93）が、照明比が 3.35 で目標に届かない。照明が滑らかすぎて、8 倍の照明の傾きの一部が反射率側に残るため。
+  fu2019 は縞も照明比も大域ガンマより悪い。対照の大域ガンマは照明比は理想どおりだが、縞コントラストが 1.38 まで落ちる（模様も一緒に圧縮される）。
+* **暗くした自然画像**: 平均輝度は大域ガンマが最も明るく（coffee 0.188）、次が JieP（0.141）。JieP は大域ガンマより色が濃く、白っぽく褪せない（皿の赤、猫の毛並み、宇宙飛行士の服の色）。
+  STAR（0.072）と fu2019（0.059）はあまり明るくならない。両者ともシェーディングの大きさが画像の明るさに結び付いていない（fu2019 は $\bar S$ に引き寄せられ、STAR は $L$ と $R$ の間で全体の倍率が決まらず $L_0=O^{0.5}$ 付近に残る）ため、$E=R\odot S^{1/2.2}$ がほぼ一定の倍率にしかならない。
+  STAR を低照度補正に使うなら、強調の前に $L$ の倍率をそろえる（例えば $\max R_v=1$ になるように $L$ を割り戻す）処理が別に要る。今回は評価条件を事前に固定したため、その処理は加えていない。
+* 今回の 3 手法はノイズを別成分として分けない。暗部のノイズまで扱う手法（貼り付けメモの STGV-AIC など）は今回の対象外とした。
+""")
+
+md(r"""
+## 15. 手法別の実行時間
+
+`just bench`（`benchmarks/bench_methods.py`）の結果。640×480 に縮小・暗くした coffee、各手法の既定パラメータ（各自の停止則で止まる）、
+NumPy 参照、Go 1 ワーカー、Go 4 ワーカーの 3 回の中央値。提案目標は STAR・JieP で Go 4 ワーカーが NumPy の 3 倍以上速いこと。
+""")
+
+code(r"""
+bm = json.loads((ROOT / "docs" / "benchmark_methods.json").read_text())
+print(bm["machine"]["cpu"], "|", bm["conditions"]["height"], "x", bm["conditions"]["width"])
+for r in bm["results"]:
+    print(f"{r['method']:9s} {r['backend']:10s} workers {r['workers']}  iterations {r['iterations']:3d}  "
+          f"{r['median_s']:7.3f} s  x{r['speedup_vs_numpy']:.1f} vs numpy")
+print("meets target (>= 3x):", bm["meets_target"])
+fig, ax = plt.subplots(figsize=(6.5, 2.8))
+labels = [f"{r['method']} {r['backend']} w{r['workers']}" for r in bm["results"]]
+ax.barh(labels, [r["median_s"] for r in bm["results"]], color="#4C78A8")
+ax.invert_yaxis(); ax.set_xscale("log"); ax.set_xlabel("seconds per decomposition (640x480)")
+fig.tight_layout(); plt.show()
+""")
+
+md(r"""
+**観察**: 640×480 で、Go 4 ワーカーは NumPy 参照に対して STAR 4.7 倍（20.95 s → 4.43 s）、JieP 4.9 倍（7.76 s → 1.58 s）で、目標（3 倍以上）を満たした。
+Go 1 ワーカーでは約 2 倍で、残りは行単位の並列化による（NumPy 側も内積に BLAS の複数スレッドを使っていた）。
+STAR が遅いのは、重みの 2 乗で線形方程式の条件が悪くなり、PCG の反復が多くなるため。
+fu2019 は FFT で解けるので、収束まで 59 反復しても 0.68 秒で最も速い。
+""")
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
-nb["metadata"]["title"] = "内在画像分解 Fu, Zhang, Xiao (ICME 2019) の Go＋Python 実装：動作確認ノート"
+nb["metadata"]["title"] = "変分法の内在画像分解（Fu 2019・STAR 2020・JieP 2017）の Go＋Python 実装：動作確認ノート"
 nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
 nb["metadata"]["language_info"] = {"name": "python"}
-nbf.write(nb, "notebooks/intrinsic_fu_demo.ipynb")
+nbf.write(nb, "notebooks/intrinsic_decomp_demo.ipynb")
 print("cells:", len(cells))
