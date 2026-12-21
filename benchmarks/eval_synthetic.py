@@ -54,19 +54,33 @@ def main(argv: list[str] | None = None) -> int:
     size = (args.size, args.size)
     scenes = [synthetic.make_scene(seed, synthetic.KINDS[seed % 2], size) for seed in range(args.scenes)]
     out: dict = {
-        "conditions": {"scenes": args.scenes, "size": list(size), "backend": args.backend,
-                       "params": ifu.Params().as_dict(), "exposures": list(synthetic.EXPOSURES),
-                       "highlight_strength": 1.0, "metrics": "si-MSE (one global scale), LMSE window 20 step 10"},
-        "scenes": [], "overexposure": [], "highlights": [], "ablation": [],
+        "conditions": {
+            "scenes": args.scenes,
+            "size": list(size),
+            "backend": args.backend,
+            "params": ifu.Params().as_dict(),
+            "exposures": list(synthetic.EXPOSURES),
+            "highlight_strength": 1.0,
+            "metrics": "si-MSE (one global scale), LMSE window 20 step 10",
+        },
+        "scenes": [],
+        "overexposure": [],
+        "highlights": [],
+        "ablation": [],
     }
     better = 0
     for sc in scenes:
         r, s, info = run_ours(sc.image, args.backend)
         methods = {"ours": {**scores(sc.reflectance, sc.shading, r, s), **info}}
-        for name, fn in (("B1_constant", baselines.constant_shading), ("B2_luminance", baselines.luminance_shading)):
+        for name, fn in (
+            ("B1_constant", baselines.constant_shading),
+            ("B2_luminance", baselines.luminance_shading),
+        ):
             br, bs = fn(sc.image)
             methods[name] = scores(sc.reflectance, sc.shading, br, bs)
-        win = methods["ours"]["si_mse_r"] < min(methods["B1_constant"]["si_mse_r"], methods["B2_luminance"]["si_mse_r"])
+        win = methods["ours"]["si_mse_r"] < min(
+            methods["B1_constant"]["si_mse_r"], methods["B2_luminance"]["si_mse_r"]
+        )
         better += int(win)
         out["scenes"].append({"seed": sc.seed, "kind": sc.kind, "methods": methods, "ours_beats_both_r": win})
 
@@ -74,17 +88,35 @@ def main(argv: list[str] | None = None) -> int:
             img, frac = synthetic.overexpose(sc.image, e)
             r, s, info = run_ours(img, args.backend)
             b2r, b2s = baselines.luminance_shading(img)
-            out["overexposure"].append({"seed": sc.seed, "exposure": e, "clipped_fraction": frac,
-                                        "ours": {**scores(sc.reflectance, sc.shading, r, s), **info},
-                                        "B2_luminance": scores(sc.reflectance, sc.shading, b2r, b2s)})
+            out["overexposure"].append(
+                {
+                    "seed": sc.seed,
+                    "exposure": e,
+                    "clipped_fraction": frac,
+                    "ours": {**scores(sc.reflectance, sc.shading, r, s), **info},
+                    "B2_luminance": scores(sc.reflectance, sc.shading, b2r, b2s),
+                }
+            )
         img, frac = synthetic.add_highlights(sc, strength=1.0)
         r, s, info = run_ours(img, args.backend)
-        out["highlights"].append({"seed": sc.seed, "clipped_fraction": frac,
-                                  "ours": {**scores(sc.reflectance, sc.shading, r, s), **info}})
+        out["highlights"].append(
+            {
+                "seed": sc.seed,
+                "clipped_fraction": frac,
+                "ours": {**scores(sc.reflectance, sc.shading, r, s), **info},
+            }
+        )
         for name, kw in ABLATIONS.items():
             r, s, info = run_ours(sc.image, args.backend, **kw)
-            out["ablation"].append({"seed": sc.seed, "variant": name, "params": kw,
-                                    **scores(sc.reflectance, sc.shading, r, s), **info})
+            out["ablation"].append(
+                {
+                    "seed": sc.seed,
+                    "variant": name,
+                    "params": kw,
+                    **scores(sc.reflectance, sc.shading, r, s),
+                    **info,
+                }
+            )
 
     def med(rows, key):
         return statistics.median(x[key] for x in rows)
@@ -94,19 +126,30 @@ def main(argv: list[str] | None = None) -> int:
         "sc3_scenes_better_than_both_baselines": better,
         "sc3_threshold": (args.scenes // 2) + 1,
         "sc3_met": better >= (args.scenes // 2) + 1,
-        "median_si_mse_r": {m: med([x["methods"][m] for x in out["scenes"]], "si_mse_r")
-                            for m in ("ours", "B1_constant", "B2_luminance")},
-        "median_si_mse_s": {m: med([x["methods"][m] for x in out["scenes"]], "si_mse_s")
-                            for m in ("ours", "B1_constant", "B2_luminance")},
+        "median_si_mse_r": {
+            m: med([x["methods"][m] for x in out["scenes"]], "si_mse_r")
+            for m in ("ours", "B1_constant", "B2_luminance")
+        },
+        "median_si_mse_s": {
+            m: med([x["methods"][m] for x in out["scenes"]], "si_mse_s")
+            for m in ("ours", "B1_constant", "B2_luminance")
+        },
         "median_iterations": med(ours_rows, "iterations"),
         "all_converged": all(x["converged"] for x in ours_rows),
-        "overexposure_median_si_mse_r": {str(e): med([x["ours"] for x in out["overexposure"] if x["exposure"] == e],
-                                                     "si_mse_r") for e in synthetic.EXPOSURES},
-        "overexposure_median_clipped": {str(e): statistics.median(x["clipped_fraction"] for x in out["overexposure"]
-                                                                  if x["exposure"] == e) for e in synthetic.EXPOSURES},
-        "ablation_median_si_mse_r": {**{"full": med(ours_rows, "si_mse_r")},
-                                     **{k: med([a for a in out["ablation"] if a["variant"] == k], "si_mse_r")
-                                        for k in ABLATIONS}},
+        "overexposure_median_si_mse_r": {
+            str(e): med([x["ours"] for x in out["overexposure"] if x["exposure"] == e], "si_mse_r")
+            for e in synthetic.EXPOSURES
+        },
+        "overexposure_median_clipped": {
+            str(e): statistics.median(
+                x["clipped_fraction"] for x in out["overexposure"] if x["exposure"] == e
+            )
+            for e in synthetic.EXPOSURES
+        },
+        "ablation_median_si_mse_r": {
+            **{"full": med(ours_rows, "si_mse_r")},
+            **{k: med([a for a in out["ablation"] if a["variant"] == k], "si_mse_r") for k in ABLATIONS},
+        },
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, indent=2), encoding="utf8")

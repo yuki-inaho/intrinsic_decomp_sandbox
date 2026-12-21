@@ -8,8 +8,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_eval_script_writes_json(tmp_path):
     out = tmp_path / "eval.json"
-    cmd = [sys.executable, str(ROOT / "benchmarks" / "eval_synthetic.py"), "--out", str(out), "--scenes", "2",
-           "--size", "48"]
+    cmd = [
+        sys.executable,
+        str(ROOT / "benchmarks" / "eval_synthetic.py"),
+        "--out",
+        str(out),
+        "--scenes",
+        "2",
+        "--size",
+        "48",
+    ]
     subprocess.run(cmd, check=True, cwd=ROOT)
     data = json.loads(out.read_text())
     assert len(data["scenes"]) == 2

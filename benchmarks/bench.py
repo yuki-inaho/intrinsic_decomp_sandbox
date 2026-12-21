@@ -114,8 +114,13 @@ def write_markdown(data: dict, path: Path) -> None:
             f"{r['min_s']:.3f}–{r['max_s']:.3f} | {1000 * r['median_s'] / r['iterations']:.1f} | "
             f"{base / r['median_s']:.2f}× |"
         )
-    lines += ["", "## Thread scaling", "", "| backend | workers | median [s] | speed-up vs 1 worker |",
-              "| :--- | ---: | ---: | ---: |"]
+    lines += [
+        "",
+        "## Thread scaling",
+        "",
+        "| backend | workers | median [s] | speed-up vs 1 worker |",
+        "| :--- | ---: | ---: | ---: |",
+    ]
     for b in sorted({s["backend"] for s in data["scaling"]}):
         rows = [s for s in data["scaling"] if s["backend"] == b]
         one = next(s for s in rows if s["workers"] == min(x["workers"] for x in rows))["median_s"]
@@ -127,7 +132,10 @@ def write_markdown(data: dict, path: Path) -> None:
 def write_plot(data: dict, path: Path) -> None:
     names = [r["backend"] for r in data["results"]]
     med = [r["median_s"] for r in data["results"]]
-    err = [[r["median_s"] - r["min_s"] for r in data["results"]], [r["max_s"] - r["median_s"] for r in data["results"]]]
+    err = [
+        [r["median_s"] - r["min_s"] for r in data["results"]],
+        [r["max_s"] - r["median_s"] for r in data["results"]],
+    ]
     fig, ax = plt.subplots(figsize=(7, 3.6))
     colors = ["#888888"] + ["#4C78A8"] * (len(names) - 1)
     ax.barh(names, med, xerr=err, color=colors)
@@ -171,9 +179,16 @@ def main(argv: list[str] | None = None) -> int:
             scaling.append({"backend": b, "workers": t, "median_s": r["median_s"], "times_s": r["times_s"]})
             print(f"scaling {b:12s} workers={t} median {r['median_s']:.3f} s", flush=True)
     data = {
-        "conditions": {"height": args.height, "width": args.width, "iters": args.iters, "warmup": args.warmup,
-                       "repeats": args.repeats, "workers": args.workers, "input": "synthetic.make_scene(0, 'patches')",
-                       "timing": "wall clock of intrinsic_fu.decompose(), time.perf_counter"},
+        "conditions": {
+            "height": args.height,
+            "width": args.width,
+            "iters": args.iters,
+            "warmup": args.warmup,
+            "repeats": args.repeats,
+            "workers": args.workers,
+            "input": "synthetic.make_scene(0, 'patches')",
+            "timing": "wall clock of intrinsic_fu.decompose(), time.perf_counter",
+        },
         "machine": machine_info(),
         "results": results,
         "fastest_go_backend": fastest,

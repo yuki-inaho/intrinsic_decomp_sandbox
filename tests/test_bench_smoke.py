@@ -7,8 +7,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_bench_script_writes_json_md_png(tmp_path):
-    cmd = [sys.executable, str(ROOT / "benchmarks" / "bench.py"), "--out", str(tmp_path), "--height", "48",
-           "--width", "64", "--iters", "2", "--repeats", "2", "--scaling-threads", "1,2"]
+    cmd = [
+        sys.executable,
+        str(ROOT / "benchmarks" / "bench.py"),
+        "--out",
+        str(tmp_path),
+        "--height",
+        "48",
+        "--width",
+        "64",
+        "--iters",
+        "2",
+        "--repeats",
+        "2",
+        "--scaling-threads",
+        "1,2",
+    ]
     subprocess.run(cmd, check=True, cwd=ROOT)
     data = json.loads((tmp_path / "benchmark.json").read_text())
     names = [r["backend"] for r in data["results"]]
