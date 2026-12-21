@@ -1,0 +1,29 @@
+goos: linux
+goarch: amd64
+pkg: github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/vfft
+cpu: Intel(R) Xeon(R) Processor
+BenchmarkFilter2D480x640Generic64W4-4   	      20	  11664045 ns/op
+BenchmarkFilter2D480x640Generic32W4-4   	      20	   8422092 ns/op
+BenchmarkFilter2D480x640AVX2W4-4        	      20	   2605910 ns/op
+BenchmarkFilter2D480x640AVX512W4-4      	      20	   2955163 ns/op
+BenchmarkFilter2D480x640AVX512W1-4      	      20	   5659318 ns/op
+BenchmarkFilter2D480x640AVX2W1-4        	      20	   5776100 ns/op
+BenchmarkFilter2D480x640AVX2W2-4        	      20	   3649521 ns/op
+BenchmarkFilter2DLaneBlockAVX2W4/block=16-4         	      20	   3075751 ns/op
+BenchmarkFilter2DLaneBlockAVX2W4/block=32-4         	      20	   2747057 ns/op
+BenchmarkFilter2DLaneBlockAVX2W4/block=64-4         	      20	   3122998 ns/op
+BenchmarkFilter2DLaneBlockAVX2W4/block=128-4        	      20	   4049070 ns/op
+BenchmarkFilter2DLaneBlockAVX2W4/block=2147483647-4 	      20	   3983799 ns/op
+PASS
+ok  	github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/vfft	1.456s
+goos: linux
+goarch: amd64
+pkg: github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/decomp
+cpu: Intel(R) Xeon(R) Processor
+BenchmarkDecomposeSoA32-4      	      20	 955658944 ns/op
+BenchmarkDecomposeAVX2-4       	      20	 350808161 ns/op
+BenchmarkDecomposeAVX512-4     	      20	 385974858 ns/op
+BenchmarkDecomposeAVX2W1-4     	      20	 854302934 ns/op
+BenchmarkDecomposeParallel-4   	      20	3129648140 ns/op
+PASS
+ok  	github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/decomp	119.468s

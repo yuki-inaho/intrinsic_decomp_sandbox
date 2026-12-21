@@ -373,10 +373,10 @@ intrinsic_image_fu_sandbox/
 - [x] 🛠 **エラー時対処**: テスト失敗時は push しない。
 
 ### 手順 24: ベンチマーク（`benchmarks/bench.py`）
-- [ ] 🖐 **操作**: §2.4 の条件で全バックエンドとスレッドスケーリングを計測し、`docs/benchmark.json`, `docs/benchmark.md`, `docs/benchmark.png` を出力する（`just bench`）。
-- [ ] 🔎 **確認**: 7 バックエンドの中央値・最小・最大、反復回数、ハードウェア情報、コミットハッシュが JSON にある。
-- [ ] 🧪 **テスト**: `tests/test_bench_smoke.py`（小画像・2 反復でスクリプトが JSON を書く）を先に書き、失敗→成功。
-- [ ] 🛠 **エラー時対処**: 計測が不安定（最大/最小 > 1.5）な場合は反復回数を増やし、その旨を記録する。
+- [x] 🖐 **操作**: §2.4 の条件で全バックエンドとスレッドスケーリングを計測し、`docs/benchmark.json`, `docs/benchmark.md`, `docs/benchmark.png` を出力する（`just bench`）。
+- [x] 🔎 **確認**: 7 バックエンドの中央値・最小・最大、反復回数、ハードウェア情報、コミットハッシュが JSON にある。
+- [x] 🧪 **テスト**: `tests/test_bench_smoke.py`（小画像・2 反復でスクリプトが JSON を書く）を先に書き、失敗→成功。
+- [x] 🛠 **エラー時対処**: 計測が不安定（最大/最小 > 1.5）な場合は反復回数を増やし、その旨を記録する。
 
 ### 手順 25: 合成評価の実行（`docs/synthetic_eval.json`）
 - [ ] 🖐 **操作**: `uv run python benchmarks/eval_synthetic.py`（§2.4 の 12 シーン＋白飛び 4 段階、本手法とベースライン B1/B2、アブレーション 5 種）を実装・実行する。
@@ -527,4 +527,5 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 | 2026-12-21 | 16:53:00 JST | Claude Code | 手順21: enhance.py（低照度強調 I / S^(1/γ), γ=2.2）。テスト tests/test_enhance.py を先に作成 | ✅ 実装前: collection error。初回 1 failed: テストの期待値『gamma=1 で恒等』が誤り（gamma=1 では S が変わらず出力は I/S）。作業書の手順21の記述とテストを『gamma=1 で反射率 I/S』に修正し 2 passed（暗い画像の平均が 1.5 倍以上に上がる、gamma=1 で I/S） |
 | 2026-12-21 | 16:54:15 JST | Claude Code | 手順22: scripts/fetch_dataset_samples.py（HTTP Range でリモート ZIP の中央ディレクトリと選んだメンバーだけ取得、ZIP64・stored/deflate 対応、CC BY 4.0 の帰属表示 ATTRIBUTION.txt を出力）と just fetch-dataset。テスト tests/test_fetch_dataset.py を先に作成 | ✅ 実装前: collection error。途中の失敗 2 件: (1) テスト側で spec から読んだモジュールを sys.modules に登録しておらず dataclass が失敗→登録して解消、(2) 中央ディレクトリの struct 書式の誤り（先頭スキップ 10→6 バイト）→修正、(3) テスト用 ZIP の作り方の誤り（書き込み後に compress_type を書き換えて中身と不一致）→ZipInfo に事前設定。最終: 3 passed（メンバー一覧が zipfile と一致、正規表現で 8 件だけ取り出し内容一致、転送量 < ZIP 全体の 1/2、一致なしで ValueError）。実ホスト www.cs.cornell.edu は 16:3x JST にプロキシ 403 確認済みのため再試行せず。SC-7 / DoD 観点9 は停止条件（利用者にホスト許可の判断を求める） |
 | 2026-12-21 | 16:54:49 JST | Claude Code | 手順23: Python 部分のコミット・push（push 前に uv run pytest -q: 65 passed、ruff check / format --check 通過、go test ./... ok） | ✅ commit 4089dea を push（822fe19..4089dea、ls-remote と HEAD 一致）。ruff の指摘（E501 2 件、B007 1 件）を修正し ruff format で 12 ファイル整形済み。hatch_build.py の整形差分はこのコミットに含め忘れたため次のコミットに入れる |
+| 2026-12-21 | 17:08:02 JST | Claude Code | 手順24: ベンチマーク benchmarks/bench.py（just bench → docs/benchmark.{json,md,png}）と Go マイクロベンチ（just bench-go → docs/benchmark_go.txt）。テスト tests/test_bench_smoke.py を先に作成。計測前に下記の最適化を追加 | ✅ 実装前: smoke テスト 1 failed（スクリプトなし）→実装後 1 passed。最適化の経過（480×640・30 反復・4 workers、Go ベンチ）: (a) 初版 go-avx2 522 ms。pprof で汎用 r×r カーネルが 46%→ (b) radix-2/4 専用カーネルを汎用 Go・AVX2・AVX-512 で追加（simd/radix.go, radix_*_amd64.s, テスト radix_test.go 全 PASS）: Filter2D 汎用 f32 17.5→8.6 ms、AVX2 4.6→4.0 ms。(c) 奇数段のコピーを kernel(r=1) から copy() に変更。(d) キャッシュブロッキング（全 FFT 段を 32 レーンずつ通す、vfft.LaneBlock）: AVX2 W4 4.0→2.35 ms（block 16/32/64/128/なし = 3.08/2.75/3.12/4.05/3.98 ms）。(e) 要素演算ループの剰余（(x+1)%w）を除去: go-avx2 371→333 ms。最終 just bench（Python から計測、中央値 5 回）: numpy 1.935 s / go-naive 9.113 / go-parallel 2.851 / go-soa64 1.025 / go-soa32 0.948 / go-avx2 0.379 / go-avx512 0.435 s。スレッドスケーリング go-avx2 1/2/4 = 0.853/0.596/0.457 s（共有 VM のため実行ごとに ±20% 程度ぶれる）。全テスト再実行: go test 全 ok、pytest 65 passed、NumPy との一致は f32 系でも mean|ΔR| ≤1.2e-6 |
 | | | | | |

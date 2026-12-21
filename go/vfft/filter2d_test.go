@@ -1,6 +1,7 @@
 package vfft
 
 import (
+	"fmt"
 	"math"
 	"testing"
 
@@ -62,7 +63,7 @@ func filterDirect(a, b []float64, h, w int, spec func(u, v int) float64) ([]floa
 	return ra, rb
 }
 
-func filterCase[T Float](t *testing.T, name string, k Kernel[T], conv func([]float64) []T, tol float64) {
+func filterCase[T Float](t *testing.T, name string, k Kernels[T], conv func([]float64) []T, tol float64) {
 	for _, sz := range [][2]int{{64, 64}, {48, 80}, {97, 61}, {480, 640}} {
 		h, w := sz[0], sz[1]
 		for _, workers := range []int{1, 3} {
@@ -79,25 +80,25 @@ func filterCase[T Float](t *testing.T, name string, k Kernel[T], conv func([]flo
 }
 
 func TestFilter2DGeneric64(t *testing.T) {
-	filterCase[float64](t, "generic64", simd.ButterflyGeneric[float64], ident, 1e-11)
+	filterCase[float64](t, "generic64", simd.GenericKernels[float64](), ident, 1e-11)
 }
 
 func TestFilter2DGeneric32(t *testing.T) {
-	filterCase[float32](t, "generic32", simd.ButterflyGeneric[float32], to32, 2e-5)
+	filterCase[float32](t, "generic32", simd.GenericKernels[float32](), to32, 2e-5)
 }
 
 func TestFilter2DAVX2(t *testing.T) {
 	if !simd.HasAVX2() {
 		t.Skip("CPU lacks AVX2+FMA")
 	}
-	filterCase[float32](t, "avx2", simd.ButterflyAVX2, to32, 2e-5)
+	filterCase[float32](t, "avx2", simd.AVX2Kernels(), to32, 2e-5)
 }
 
 func TestFilter2DAVX512(t *testing.T) {
 	if !simd.HasAVX512() {
 		t.Skip("CPU lacks AVX-512F")
 	}
-	filterCase[float32](t, "avx512", simd.ButterflyAVX512, to32, 2e-5)
+	filterCase[float32](t, "avx512", simd.AVX512Kernels(), to32, 2e-5)
 }
 
 func TestTranspose(t *testing.T) {
@@ -119,7 +120,7 @@ func TestTranspose(t *testing.T) {
 	}
 }
 
-func benchFilter[T Float](b *testing.B, k Kernel[T], workers int) {
+func benchFilter[T Float](b *testing.B, k Kernels[T], workers int) {
 	h, w := 480, 640
 	f := NewFilter2D[T](h, w, k, workers)
 	re, im := make([]T, h*w), make([]T, h*w)
@@ -133,14 +134,14 @@ func benchFilter[T Float](b *testing.B, k Kernel[T], workers int) {
 }
 
 func BenchmarkFilter2D480x640Generic64W4(b *testing.B) {
-	benchFilter[float64](b, simd.ButterflyGeneric[float64], 4)
+	benchFilter[float64](b, simd.GenericKernels[float64](), 4)
 }
 func BenchmarkFilter2D480x640Generic32W4(b *testing.B) {
-	benchFilter[float32](b, simd.ButterflyGeneric[float32], 4)
+	benchFilter[float32](b, simd.GenericKernels[float32](), 4)
 }
-func BenchmarkFilter2D480x640AVX2W4(b *testing.B)   { benchFilter[float32](b, simd.ButterflyAVX2, 4) }
-func BenchmarkFilter2D480x640AVX512W4(b *testing.B) { benchFilter[float32](b, simd.ButterflyAVX512, 4) }
-func BenchmarkFilter2D480x640AVX512W1(b *testing.B) { benchFilter[float32](b, simd.ButterflyAVX512, 1) }
+func BenchmarkFilter2D480x640AVX2W4(b *testing.B)   { benchFilter[float32](b, simd.AVX2Kernels(), 4) }
+func BenchmarkFilter2D480x640AVX512W4(b *testing.B) { benchFilter[float32](b, simd.AVX512Kernels(), 4) }
+func BenchmarkFilter2D480x640AVX512W1(b *testing.B) { benchFilter[float32](b, simd.AVX512Kernels(), 1) }
 
 func TestFilter2DZeroDC(t *testing.T) {
 	h, w := 24, 36
@@ -151,10 +152,27 @@ func TestFilter2DZeroDC(t *testing.T) {
 		}
 		return 1 / (0 + 2*LaplacianEigen(h, w, u, v))
 	})
-	f := NewFilter2D[float64](h, w, simd.ButterflyGeneric[float64], 2)
+	f := NewFilter2D[float64](h, w, simd.GenericKernels[float64](), 2)
 	ga, gb := ident(a), ident(b)
 	f.Apply(ga, gb, 0, 2, true)
 	if e := maxErr(ga, gb, wa, wb); e > 1e-11 {
 		t.Fatalf("zero-DC solve error %g", e)
+	}
+}
+func BenchmarkFilter2D480x640AVX2W1(b *testing.B) { benchFilter[float32](b, simd.AVX2Kernels(), 1) }
+func BenchmarkFilter2D480x640AVX2W2(b *testing.B) { benchFilter[float32](b, simd.AVX2Kernels(), 2) }
+
+// Cache blocking ablation: lanes per block through all FFT stages (math.MaxInt32 = no blocking).
+func BenchmarkFilter2DLaneBlockAVX2W4(b *testing.B) {
+	if !simd.HasAVX2() {
+		b.Skip("CPU lacks AVX2+FMA")
+	}
+	saved := LaneBlock
+	defer func() { LaneBlock = saved }()
+	for _, lb := range []int{16, 32, 64, 128, math.MaxInt32} {
+		b.Run(fmt.Sprintf("block=%d", lb), func(b *testing.B) {
+			LaneBlock = lb
+			benchFilter[float32](b, simd.AVX2Kernels(), 4)
+		})
 	}
 }

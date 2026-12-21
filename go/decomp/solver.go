@@ -81,13 +81,13 @@ func Decompose(img []float64, h, w int, p Params, b Backend, workers int) (*Resu
 	case Naive, Parallel:
 		res = run[float64](img, h, w, p, aosSolver{newAOSFilter(h, w, workers)}, workers)
 	case SoA64:
-		res = run[float64](img, h, w, p, soaSolver[float64]{vfft.NewFilter2D[float64](h, w, simd.ButterflyGeneric[float64], workers), make([]float64, h*w)}, workers)
+		res = run[float64](img, h, w, p, soaSolver[float64]{vfft.NewFilter2D[float64](h, w, simd.GenericKernels[float64](), workers), make([]float64, h*w)}, workers)
 	case SoA32:
-		res = run[float32](img, h, w, p, soaSolver[float32]{vfft.NewFilter2D[float32](h, w, simd.ButterflyGeneric[float32], workers), make([]float32, h*w)}, workers)
+		res = run[float32](img, h, w, p, soaSolver[float32]{vfft.NewFilter2D[float32](h, w, simd.GenericKernels[float32](), workers), make([]float32, h*w)}, workers)
 	case AVX2:
-		res = run[float32](img, h, w, p, soaSolver[float32]{vfft.NewFilter2D[float32](h, w, simd.ButterflyAVX2, workers), make([]float32, h*w)}, workers)
+		res = run[float32](img, h, w, p, soaSolver[float32]{vfft.NewFilter2D[float32](h, w, simd.AVX2Kernels(), workers), make([]float32, h*w)}, workers)
 	case AVX512:
-		res = run[float32](img, h, w, p, soaSolver[float32]{vfft.NewFilter2D[float32](h, w, simd.ButterflyAVX512, workers), make([]float32, h*w)}, workers)
+		res = run[float32](img, h, w, p, soaSolver[float32]{vfft.NewFilter2D[float32](h, w, simd.AVX512Kernels(), workers), make([]float32, h*w)}, workers)
 	default:
 		return nil, fmt.Errorf("decomp: unknown backend %d", int(b))
 	}
@@ -167,31 +167,50 @@ func (st *state[T]) gStep(mu float64, sp Sparsity) {
 	soft := T(1 / (2 * mu))
 	shrink := T(mu / (1 + mu))
 	st.rows(func(y0, y1 int) {
+		var yx, yy [3][]T // per-row scratch of Y
+		for c := range yx {
+			yx[c], yy[c] = make([]T, w), make([]T, w)
+		}
+		sum := make([]T, w)
 		for y := y0; y < y1; y++ {
-			yn := (y + 1) % h
-			for x := 0; x < w; x++ {
-				xn := (x + 1) % w
-				i := y*w + x
-				var yx, yy [3]T
-				var sum T
-				for c := 0; c < 3; c++ {
-					r := st.r[c]
-					yx[c] = r[y*w+xn] - r[i] + st.xx[c][i]
-					yy[c] = r[yn*w+x] - r[i] + st.xy[c][i]
-					sum += yx[c]*yx[c] + yy[c]*yy[c]
+			yn := y + 1
+			if yn == h {
+				yn = 0
+			}
+			clear(sum)
+			for c := 0; c < 3; c++ {
+				r, rn := st.r[c][y*w:(y+1)*w], st.r[c][yn*w:(yn+1)*w]
+				xx, xy := st.xx[c][y*w:(y+1)*w], st.xy[c][y*w:(y+1)*w]
+				ax, ay := yx[c], yy[c]
+				for x := 0; x < w-1; x++ {
+					ax[x] = r[x+1] - r[x] + xx[x]
+					ay[x] = rn[x] - r[x] + xy[x]
+					sum[x] += ax[x]*ax[x] + ay[x]*ay[x]
 				}
-				for c := 0; c < 3; c++ {
-					switch sp {
-					case L0:
-						if sum <= thr {
-							st.gx[c][i], st.gy[c][i] = 0, 0
+				x := w - 1 // periodic wrap
+				ax[x] = r[0] - r[x] + xx[x]
+				ay[x] = rn[x] - r[x] + xy[x]
+				sum[x] += ax[x]*ax[x] + ay[x]*ay[x]
+			}
+			for c := 0; c < 3; c++ {
+				gx, gy := st.gx[c][y*w:(y+1)*w], st.gy[c][y*w:(y+1)*w]
+				ax, ay := yx[c], yy[c]
+				switch sp {
+				case L0:
+					for x := range gx {
+						if sum[x] <= thr {
+							gx[x], gy[x] = 0, 0
 						} else {
-							st.gx[c][i], st.gy[c][i] = yx[c], yy[c]
+							gx[x], gy[x] = ax[x], ay[x]
 						}
-					case L1:
-						st.gx[c][i], st.gy[c][i] = softThreshold(yx[c], soft), softThreshold(yy[c], soft)
-					case L2:
-						st.gx[c][i], st.gy[c][i] = shrink*yx[c], shrink*yy[c]
+					}
+				case L1:
+					for x := range gx {
+						gx[x], gy[x] = softThreshold(ax[x], soft), softThreshold(ay[x], soft)
+					}
+				case L2:
+					for x := range gx {
+						gx[x], gy[x] = shrink*ax[x], shrink*ay[x]
 					}
 				}
 			}
@@ -227,24 +246,30 @@ func (st *state[T]) rStep(solver planeSolver[T], sigma, c float64) {
 	}
 	var means [3]float64
 	for ch := 0; ch < 3; ch++ {
-		in, r, rOld, s := st.in[ch], st.r[ch], st.rOld[ch], st.s
-		gx, gy, xx, xy := st.gx[ch], st.gy[ch], st.xx[ch], st.xy[ch]
 		st.rows(func(y0, y1 int) {
-			copy(rOld[y0*w:y1*w], r[y0*w:y1*w])
+			copy(st.rOld[ch][y0*w:y1*w], st.r[ch][y0*w:y1*w])
 			for y := y0; y < y1; y++ {
-				yp := (y - 1 + h) % h
+				yp := y - 1
+				if yp < 0 {
+					yp = h - 1
+				}
+				row := func(a []T, yy int) []T { return a[yy*w : (yy+1)*w] }
+				in, s, r := row(st.in[ch], y), row(st.s, y), row(st.r[ch], y)
+				gx, xx := row(st.gx[ch], y), row(st.xx[ch], y)
+				gy, xy, gyp, xyp := row(st.gy[ch], y), row(st.xy[ch], y), row(st.gy[ch], yp), row(st.xy[ch], yp)
 				var sum float64
+				prev := gx[w-1] - xx[w-1] // (Gx - Xx)[y, x-1] with periodic wrap
 				for x := 0; x < w; x++ {
-					xp := (x - 1 + w) % w
-					i := y*w + x
-					f := in[i] / (s[i] + ts)
+					f := in[x] / (s[x] + ts)
 					sum += float64(f)
+					cur := gx[x] - xx[x]
 					if c == 0 {
-						r[i] = f
-						continue
+						r[x] = f
+					} else {
+						d := prev - cur + (gyp[x] - xyp[x]) - (gy[x] - xy[x])
+						r[x] = f*invC + d
 					}
-					d := (gx[y*w+xp] - xx[y*w+xp]) - (gx[i] - xx[i]) + (gy[yp*w+x] - xy[yp*w+x]) - (gy[i] - xy[i])
-					r[i] = f*invC + d
+					prev = cur
 				}
 				st.rowSum[y] = sum
 			}
@@ -274,15 +299,21 @@ func (st *state[T]) xStep() {
 	h, w := st.h, st.w
 	st.rows(func(y0, y1 int) {
 		for y := y0; y < y1; y++ {
-			yn := (y + 1) % h
-			for x := 0; x < w; x++ {
-				xn := (x + 1) % w
-				i := y*w + x
-				for c := 0; c < 3; c++ {
-					r := st.r[c]
-					st.xx[c][i] += r[y*w+xn] - r[i] - st.gx[c][i]
-					st.xy[c][i] += r[yn*w+x] - r[i] - st.gy[c][i]
+			yn := y + 1
+			if yn == h {
+				yn = 0
+			}
+			for c := 0; c < 3; c++ {
+				r, rn := st.r[c][y*w:(y+1)*w], st.r[c][yn*w:(yn+1)*w]
+				xx, xy := st.xx[c][y*w:(y+1)*w], st.xy[c][y*w:(y+1)*w]
+				gx, gy := st.gx[c][y*w:(y+1)*w], st.gy[c][y*w:(y+1)*w]
+				for x := 0; x < w-1; x++ {
+					xx[x] += r[x+1] - r[x] - gx[x]
+					xy[x] += rn[x] - r[x] - gy[x]
 				}
+				x := w - 1
+				xx[x] += r[0] - r[x] - gx[x]
+				xy[x] += rn[x] - r[x] - gy[x]
 			}
 		}
 	})

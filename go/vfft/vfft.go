@@ -17,8 +17,8 @@ import (
 // Float is float32 or float64.
 type Float = simd.Float
 
-// Kernel is the butterfly kernel signature (see package simd).
-type Kernel[T Float] func(yr, yi []T, ys int, xr, xi []T, xs int, n, r int, coef []T)
+// Kernels is the kernel set a plan runs on (see package simd).
+type Kernels[T Float] = simd.Kernels[T]
 
 // Work holds the scratch planes of a transform; see Plan.WorkLen.
 type Work[T Float] struct{ Re, Im []T }
@@ -27,8 +27,10 @@ type Work[T Float] struct{ Re, Im []T }
 func NewWork[T Float](n int) *Work[T] { return &Work[T]{Re: make([]T, n), Im: make([]T, n)} }
 
 type stage[T Float] struct {
-	r, m int
-	coef []T // m blocks of 2*r*r values: c[t][k] = w^(j*t) * omega_r^(k*t)
+	r, m   int
+	stride int               // coefficient values per j
+	kern   simd.Butterfly[T] // specialised radix-2/4 kernel, or the general one
+	coef   []T               // m blocks of `stride` values (layout depends on kern, see simd.Kernels)
 }
 
 type bluestein[T Float] struct {
@@ -43,16 +45,15 @@ type bluestein[T Float] struct {
 // construction and may be shared by goroutines that use disjoint lane ranges.
 type Plan[T Float] struct {
 	n      int
-	kern   Kernel[T]
+	kern   Kernels[T]
 	stages []stage[T]
 	blue   *bluestein[T]
-	one    []T // coefficient (1, 0) used for row copies with r = 1
 }
 
 func expi(a float64) (float64, float64) { return math.Cos(a), math.Sin(a) }
 
 // NewPlan builds a forward (inverse == false) or unnormalised inverse transform of length n.
-func NewPlan[T Float](n int, inverse bool, kern Kernel[T]) *Plan[T] {
+func NewPlan[T Float](n int, inverse bool, kern Kernels[T]) *Plan[T] {
 	if n < 1 {
 		panic(fmt.Sprintf("vfft: invalid length %d", n))
 	}
@@ -60,7 +61,7 @@ func NewPlan[T Float](n int, inverse bool, kern Kernel[T]) *Plan[T] {
 	if inverse {
 		sign = 1.0
 	}
-	p := &Plan[T]{n: n, kern: kern, one: []T{1, 0}}
+	p := &Plan[T]{n: n, kern: kern}
 	radices, rest := fft.SmallFactors(n)
 	if rest != 1 {
 		p.blue = newBluestein[T](n, sign, kern)
@@ -69,25 +70,50 @@ func NewPlan[T Float](n int, inverse bool, kern Kernel[T]) *Plan[T] {
 	nn := n
 	for _, r := range radices {
 		m := nn / r
-		coef := make([]T, m*2*r*r)
-		for j := 0; j < m; j++ {
-			c := coef[j*2*r*r : (j+1)*2*r*r]
-			for t := 0; t < r; t++ {
-				for k := 0; k < r; k++ {
-					// exponent of exp(sign*2*pi*i*(.)/nn): j*t from the twiddle, k*t*m from omega_r
-					e := (j*t + k*t*m) % nn
-					cr, ci := expi(sign * 2 * math.Pi * float64(e) / float64(nn))
-					c[2*(t*r+k)], c[2*(t*r+k)+1] = T(cr), T(ci)
+		st := stage[T]{r: r, m: m}
+		twiddle := func(j, t int) (T, T) { // w^(j*t), w = exp(sign*2*pi*i/nn)
+			cr, ci := expi(sign * 2 * math.Pi * float64((j*t)%nn) / float64(nn))
+			return T(cr), T(ci)
+		}
+		switch r {
+		case 2:
+			st.kern, st.stride = kern.Radix2, 2
+			st.coef = make([]T, m*2)
+			for j := 0; j < m; j++ {
+				st.coef[2*j], st.coef[2*j+1] = twiddle(j, 1)
+			}
+		case 4:
+			st.kern, st.stride = kern.Radix4, 8
+			st.coef = make([]T, m*8)
+			for j := 0; j < m; j++ {
+				c := st.coef[8*j : 8*j+8]
+				for t := 1; t < 4; t++ {
+					c[2*(t-1)], c[2*(t-1)+1] = twiddle(j, t)
+				}
+				c[6] = T(sign)
+			}
+		default:
+			st.kern, st.stride = kern.General, 2*r*r
+			st.coef = make([]T, m*st.stride)
+			for j := 0; j < m; j++ {
+				c := st.coef[j*st.stride : (j+1)*st.stride]
+				for t := 0; t < r; t++ {
+					for k := 0; k < r; k++ {
+						// exponent of exp(sign*2*pi*i*(.)/nn): j*t from the twiddle, k*t*m from omega_r
+						e := (j*t + k*t*m) % nn
+						cr, ci := expi(sign * 2 * math.Pi * float64(e) / float64(nn))
+						c[2*(t*r+k)], c[2*(t*r+k)+1] = T(cr), T(ci)
+					}
 				}
 			}
 		}
-		p.stages = append(p.stages, stage[T]{r: r, m: m, coef: coef})
+		p.stages = append(p.stages, st)
 		nn = m
 	}
 	return p
 }
 
-func newBluestein[T Float](n int, sign float64, kern Kernel[T]) *bluestein[T] {
+func newBluestein[T Float](n int, sign float64, kern Kernels[T]) *bluestein[T] {
 	m := 1
 	for m < 2*n-1 {
 		m <<= 1
@@ -170,11 +196,11 @@ func (p *Plan[T]) stockham(re, im, wr, wi []T, lanes, lo, hi int) {
 		xs := s * m * lanes
 		ys := s * lanes
 		for j := 0; j < m; j++ {
-			c := st.coef[j*2*r*r : (j+1)*2*r*r]
+			c := st.coef[j*st.stride : (j+1)*st.stride]
 			for q := 0; q < s; q++ {
 				xo := (q+s*j)*lanes + lo
 				yo := (q+s*r*j)*lanes + lo
-				p.kern(dstR[yo:], dstI[yo:], ys, srcR[xo:], srcI[xo:], xs, n, r, c)
+				st.kern(dstR[yo:], dstI[yo:], ys, srcR[xo:], srcI[xo:], xs, n, r, c)
 			}
 		}
 		srcR, srcI, dstR, dstI = dstR, dstI, srcR, srcI
@@ -183,7 +209,8 @@ func (p *Plan[T]) stockham(re, im, wr, wi []T, lanes, lo, hi int) {
 	if len(p.stages)%2 == 1 { // result is in the work planes
 		for row := 0; row < p.n; row++ {
 			o := row*lanes + lo
-			p.kern(re[o:], im[o:], 0, wr[o:], wi[o:], 0, n, 1, p.one)
+			copy(re[o:o+n], wr[o:o+n])
+			copy(im[o:o+n], wi[o:o+n])
 		}
 	}
 }
@@ -196,7 +223,7 @@ func (p *Plan[T]) bluesteinTransform(re, im []T, lanes, lo, hi int, work *Work[T
 	inner := &Work[T]{Re: work.Re[ml : 2*ml], Im: work.Im[ml : 2*ml]}
 	for k := 0; k < p.n; k++ {
 		o := k*lanes + lo
-		p.kern(ar[o:], ai[o:], 0, re[o:], im[o:], 0, n, 1, b.chirp[2*k:2*k+2])
+		p.kern.General(ar[o:], ai[o:], 0, re[o:], im[o:], 0, n, 1, b.chirp[2*k:2*k+2])
 	}
 	for k := p.n; k < b.m; k++ {
 		o := k*lanes + lo
@@ -206,11 +233,11 @@ func (p *Plan[T]) bluesteinTransform(re, im []T, lanes, lo, hi int, work *Work[T
 	b.fwd.Transform(ar, ai, lanes, lo, hi, inner)
 	for k := 0; k < b.m; k++ {
 		o := k*lanes + lo
-		p.kern(ar[o:], ai[o:], 0, ar[o:], ai[o:], 0, n, 1, b.kernF[2*k:2*k+2])
+		p.kern.General(ar[o:], ai[o:], 0, ar[o:], ai[o:], 0, n, 1, b.kernF[2*k:2*k+2])
 	}
 	b.inv.Transform(ar, ai, lanes, lo, hi, inner)
 	for k := 0; k < p.n; k++ {
 		o := k*lanes + lo
-		p.kern(re[o:], im[o:], 0, ar[o:], ai[o:], 0, n, 1, b.outer[2*k:2*k+2])
+		p.kern.General(re[o:], im[o:], 0, ar[o:], ai[o:], 0, n, 1, b.outer[2*k:2*k+2])
 	}
 }

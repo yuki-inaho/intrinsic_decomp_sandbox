@@ -35,3 +35,11 @@ lint:
 # Download a few CGIntrinsics (CC BY 4.0) members by HTTP Range (needs access to www.cs.cornell.edu)
 fetch-dataset select='\.png$' limit='8':
     uv run python scripts/fetch_dataset_samples.py --select '{{select}}' --limit {{limit}} --out tmp/cgintrinsics_samples
+
+# Benchmark all backends (docs/benchmark.{json,md,png})
+bench: build-go
+    uv run python benchmarks/bench.py --out docs
+
+# Go micro-benchmarks: 2D solve per kernel set, cache-blocking ablation, whole solver (docs/benchmark_go.txt)
+bench-go:
+    cd go && go test ./vfft ./decomp -run XXX -bench . -benchtime 20x | tee ../docs/benchmark_go.txt

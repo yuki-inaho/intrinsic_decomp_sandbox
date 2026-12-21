@@ -55,7 +55,7 @@ func LaplacianEigen(h, w, u, v int) float64 {
 
 // NewFilter2D precomputes plans, L(u, v) and scratch buffers. A Filter2D is not safe
 // for concurrent Apply calls (it owns its scratch buffers).
-func NewFilter2D[T Float](h, w int, kern Kernel[T], workers int) *Filter2D[T] {
+func NewFilter2D[T Float](h, w int, kern Kernels[T], workers int) *Filter2D[T] {
 	if h < 1 || w < 1 {
 		panic(fmt.Sprintf("vfft: invalid filter size %dx%d", h, w))
 	}
@@ -77,9 +77,16 @@ func NewFilter2D[T Float](h, w int, kern Kernel[T], workers int) *Filter2D[T] {
 // laneGrain keeps each goroutine's lane run long enough for the vector kernels.
 const laneGrain = 32
 
+// LaneBlock is the number of lanes transformed through all FFT stages at a time. A
+// block of n rows × LaneBlock lanes (both planes and the work planes) stays in the
+// L2 cache, so the log(n) stages do not stream the whole image from memory each time.
+var LaneBlock = 32
+
 func (f *Filter2D[T]) transform(p *Plan[T], re, im []T, lanes int, work *Work[T]) {
 	par.For(lanes, f.workers, laneGrain, func(lo, hi int) {
-		p.Transform(re, im, lanes, lo, hi, work)
+		for b := lo; b < hi; b += LaneBlock {
+			p.Transform(re, im, lanes, b, min(b+LaneBlock, hi), work)
+		}
 	})
 }
 

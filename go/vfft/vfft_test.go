@@ -60,7 +60,7 @@ func maxErr[T Float](gr, gi []T, wr, wi []float64) float64 {
 	return m
 }
 
-func runCase[T Float](t *testing.T, name string, k Kernel[T], conv func([]float64) []T, tol float64) {
+func runCase[T Float](t *testing.T, name string, k Kernels[T], conv func([]float64) []T, tol float64) {
 	for _, n := range sizes {
 		for _, lanes := range laneCounts {
 			for _, inverse := range []bool{false, true} {
@@ -81,24 +81,24 @@ func runCase[T Float](t *testing.T, name string, k Kernel[T], conv func([]float6
 func ident(x []float64) []float64 { return append([]float64(nil), x...) }
 
 func TestTransformGeneric64(t *testing.T) {
-	runCase[float64](t, "generic64", simd.ButterflyGeneric[float64], ident, 1e-12)
+	runCase[float64](t, "generic64", simd.GenericKernels[float64](), ident, 1e-12)
 }
 func TestTransformGeneric32(t *testing.T) {
-	runCase[float32](t, "generic32", simd.ButterflyGeneric[float32], to32, 2e-6)
+	runCase[float32](t, "generic32", simd.GenericKernels[float32](), to32, 2e-6)
 }
 
 func TestTransformAVX2(t *testing.T) {
 	if !simd.HasAVX2() {
 		t.Skip("CPU lacks AVX2+FMA")
 	}
-	runCase[float32](t, "avx2", simd.ButterflyAVX2, to32, 2e-6)
+	runCase[float32](t, "avx2", simd.AVX2Kernels(), to32, 2e-6)
 }
 
 func TestTransformAVX512(t *testing.T) {
 	if !simd.HasAVX512() {
 		t.Skip("CPU lacks AVX-512F")
 	}
-	runCase[float32](t, "avx512", simd.ButterflyAVX512, to32, 2e-6)
+	runCase[float32](t, "avx512", simd.AVX512Kernels(), to32, 2e-6)
 }
 
 // Transforming lane sub-ranges separately must equal transforming all lanes at once.
@@ -106,7 +106,7 @@ func TestLaneRangesIndependent(t *testing.T) {
 	for _, n := range []int{60, 97} {
 		lanes := 23
 		re, im := randPlanes(n*lanes, 7)
-		p := NewPlan[float64](n, false, simd.ButterflyGeneric[float64])
+		p := NewPlan[float64](n, false, simd.GenericKernels[float64]())
 		ar, ai := ident(re), ident(im)
 		p.Transform(ar, ai, lanes, 0, lanes, NewWork[float64](p.WorkLen(lanes)))
 		br, bi := ident(re), ident(im)
@@ -122,11 +122,11 @@ func TestLaneRangesIndependent(t *testing.T) {
 
 func TestBluesteinLength(t *testing.T) {
 	for n, want := range map[int]int{97: 256, 427: 1024, 11: 32} {
-		if got := NewPlan[float64](n, false, simd.ButterflyGeneric[float64]).BluesteinLen(); got != want {
+		if got := NewPlan[float64](n, false, simd.GenericKernels[float64]()).BluesteinLen(); got != want {
 			t.Errorf("n=%d: Bluestein length %d, want %d", n, got, want)
 		}
 	}
-	if got := NewPlan[float64](480, false, simd.ButterflyGeneric[float64]).BluesteinLen(); got != 0 {
+	if got := NewPlan[float64](480, false, simd.GenericKernels[float64]()).BluesteinLen(); got != 0 {
 		t.Errorf("n=480 should not use Bluestein, got %d", got)
 	}
 }
