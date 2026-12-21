@@ -423,10 +423,10 @@ intrinsic_image_fu_sandbox/
 - [x] 🛠 **エラー時対処**: 未達なら未達のまま記録し、原因の分析を書く（目標を書き換えない）。
 
 ### 手順 32: 最終コミット・push・完了照合
-- [ ] 🖐 **操作**: `git diff --check` の後、本書と README をコミットして push し、`check-finished-workdoc` に従って §8 を追記して再度コミット・push する。
-- [ ] 🔎 **確認**: `git status --short` が空、`git log origin/main -1` が最新コミット。
-- [ ] 🧪 **テスト**: `git ls-remote origin main` と `git rev-parse HEAD` が一致。
-- [ ] 🛠 **エラー時対処**: push 拒否時は `git fetch --depth=50 origin main` で差分を確認し、利用者の変更を上書きしない。
+- [x] 🖐 **操作**: `git diff --check` の後、本書と README をコミットして push し、`check-finished-workdoc` に従って §8 を追記して再度コミット・push する。
+- [x] 🔎 **確認**: `git status --short` が空、`git log origin/main -1` が最新コミット。
+- [x] 🧪 **テスト**: `git ls-remote origin main` と `git rev-parse HEAD` が一致。
+- [x] 🛠 **エラー時対処**: push 拒否時は `git fetch --depth=50 origin main` で差分を確認し、利用者の変更を上書きしない。
 
 ---
 
@@ -468,18 +468,18 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 
 精度・安定性・速度などが要求に含まれる場合は、ユーザー成果の合格条件を独立した項目にする。実装・実験の実行・失敗の記録・文書レビューの完了だけで、その項目をチェックしない。調査・計画だけの依頼では、今回の計画書の完了条件と、後続実装・品質の未実行条件を明確に分ける。数値には「要求」「提案目標」「実測」の別を付け、比較対象・入力・分母・除外・単位・計時範囲を示す。画像や時系列の選定方法を先に固定し、未知・欠測・失敗も母集団に残す。
 
-- [ ] 観点1 (TR-1, SC-1): Go コア＋Python ラッパーのパッケージが `uv sync` でビルドされ、`intrinsic_fu.decompose()` が全バックエンドで動く。
-- [ ] 観点2 (TR-2, SC-2): 全 Go バックエンドが NumPy 参照実装と許容差内で一致する（要求: 正しさ。許容差は本書で固定した値）。
-- [ ] 観点3 (TR-7, SC-1): `just test` と `just lint` が成功。
-- [ ] 観点4 (TR-3, SC-3): 合成 12 シーンで本手法が B1・B2 の両方より si-MSE（反射率）が小さいシーンが過半数（提案目標）。
-- [ ] 観点5 (TR-4): 白飛び 4 段階の結果（クリップ率と指標）がノートブックと JSON にある。
-- [ ] 観点6 (TR-5): フリーライセンス自然画像 3 枚以上の分解結果がノートブックにあり、`data/SOURCES.md` に出典・ライセンスがある。
-- [ ] 観点7 (TR-8, SC-4): 7 バックエンドの実測表があり、最速 Go バックエンドが NumPy 参照の 5 倍以上速い（提案目標）。
-- [ ] 観点8 (TR-9, SC-5): 実行済みノートブックと PDF（≥ 10 ページ、図入り）がリポジトリにある。
+- [x] 観点1 (TR-1, SC-1): Go コア＋Python ラッパーのパッケージが `uv sync` でビルドされ、`intrinsic_fu.decompose()` が全バックエンドで動く。
+- [x] 観点2 (TR-2, SC-2): 全 Go バックエンドが NumPy 参照実装と許容差内で一致する（要求: 正しさ。許容差は本書で固定した値）。
+- [x] 観点3 (TR-7, SC-1): `just test` と `just lint` が成功。
+- [x] 観点4 (TR-3, SC-3): 合成 12 シーンで本手法が B1・B2 の両方より si-MSE（反射率）が小さいシーンが過半数（提案目標）。
+- [x] 観点5 (TR-4): 白飛び 4 段階の結果（クリップ率と指標）がノートブックと JSON にある。
+- [x] 観点6 (TR-5): フリーライセンス自然画像 3 枚以上の分解結果がノートブックにあり、`data/SOURCES.md` に出典・ライセンスがある。
+- [x] 観点7 (TR-8, SC-4): 7 バックエンドの実測表があり、最速 Go バックエンドが NumPy 参照の 5 倍以上速い（提案目標）。
+- [x] 観点8 (TR-9, SC-5): 実行済みノートブックと PDF（≥ 10 ページ、図入り）がリポジトリにある。
 - [ ] 観点9 (TR-6, SC-7): データセット調査表があり、使いやすいライセンスのデータセットから数枚を適用した結果がある。**このセッションでホストが拒否される場合は未達のまま残し、利用者の判断（ホスト許可）を待つ。**
-- [ ] 観点10 (TR-10, SC-6): `origin/main` に複数回に分けた push があり、`.gitignore` が `tmp/` を無視する。
-- [ ] 観点11 (TR-11): 本書の全手順に作業記録があり、§8 完了照合がある。
-- [ ] 観点12 (TR-12): 暗黙 fallback がなく、非対応バックエンドは明示エラーになる（テストあり）。
+- [x] 観点10 (TR-10, SC-6): `origin/main` に複数回に分けた push があり、`.gitignore` が `tmp/` を無視する。
+- [x] 観点11 (TR-11): 本書の全手順に作業記録があり、§8 完了照合がある。
+- [x] 観点12 (TR-12): 暗黙 fallback がなく、非対応バックエンドは明示エラーになる（テストあり）。
 
 ---
 
@@ -536,4 +536,101 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 | 2026-12-21 | 17:18:16 JST | Claude Code | 手順29: just test（go test ./... と uv run pytest -q） | ✅ Go 5 パッケージ全 ok（capi はテストなし）、pytest 69 passed（skip 0）。ruff format 後に再実行しても 69 passed |
 | 2026-12-21 | 17:18:16 JST | Claude Code | 手順30: just lint（ruff check / ruff format --check / go vet / gofmt） | 初回 ❌ ruff check 8 件（E501 等、bench.py・eval_synthetic.py・テスト）→ uv run ruff format . で 5 ファイル整形し解消。✅ 再実行: All checks passed、33 files already formatted、go vet と gofmt -l は出力なし |
 | 2026-12-21 | 17:23:05 JST | Claude Code | 手順31: 成果判定 SC-3・SC-4（docs/synthetic_eval.json と docs/benchmark.json から計算）。ベンチの出所を明確にするため、全変更をコミット（9c9b063）した後のクリーンな作業ツリーで just bench を再実行し、README・ノートブック・PDF を再生成 | SC-3 ✅（実測・提案目標）: 本手法が両ベースラインより反射率 si-MSE が小さいシーン 7/12、閾値 7 でぎりぎり達成。SC-4 ✅（実測・提案目標）: 7 バックエンドの実測表あり。再計測（commit 9c9b063, git_dirty=False）: numpy 2.024 s、go-avx2 0.392 s で 5.16 倍（go-avx512 0.406 s, 4.99 倍）。注意: 余裕は小さく、共有 VM の揺れ（±20%）で 5 倍を下回る実行もあり得る。小さな画像（256×256, ノートブック §9 のその場計測）では Go 側の固定費が効いて約 2.9 倍。旧計測（10eafd3 + 未コミット差分）の値は README から置き換え済み。ノートブック再実行後も本文中の数値（7/12、反復 27/52/61、低照度 0.143/0.172、S 中央値 0.411/0.259）は出力と一致を確認。pytest 69 passed |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点1 照合: 新しいディレクトリ /tmp/freshclone に origin/main（75a2648）を clone → uv sync → uv run pytest -q | ✅ uv sync で hatch フックが Go 共有ライブラリ（2.8 MB）を作り、69 passed。全バックエンドで decompose が動くことは tests/test_backend_parity.py（numpy＋Go 6 種）で確認 |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点2 照合: tests/test_backend_parity.py と tmp/parity.py の実測 | ✅ float64 系 mean|ΔR| ≈1e-14（許容 1e-6）、float32 系 ≤1.2e-6（許容 2e-3）、反復数一致 |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点3 照合: just test / just lint（手順29・30） | ✅ Go 全 ok、pytest 69 passed、ruff・go vet・gofmt 通過 |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点4 照合: docs/synthetic_eval.json summary | ✅（提案目標・実測）7/12 シーン（閾値 7）。余裕はなく、縞・文字状のシーンでは B2 に負けることが多い |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点5 照合: ノートブック §4 と docs/synthetic_eval.json の overexposure（48 件）・highlights（12 件） | ✅ 露出 4 段階のクリップ率と指標、ハイライト版の結果あり |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点6 照合: ノートブック §5（4 枚）と data/SOURCES.md | ✅ coffee・chelsea（CC0）、astronaut・rocket（パブリックドメイン）の分解結果と出典・ライセンス |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点7 照合: docs/benchmark.json（commit 9c9b063、clean） | ✅（提案目標・実測）7 バックエンド、go-avx2 0.392 s vs numpy 2.024 s で 5.16 倍。揺れで 5 倍を割る実行もあり得る点は README と作業記録に明記 |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点8 照合: notebooks/intrinsic_fu_demo.ipynb と docs/intrinsic_fu_demo.pdf | ✅ 実行済み（tests/test_notebook_outputs.py 2 passed）、PDF 13 ページ・図入り・日本語フォント埋め込み |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点9 照合（チェックしない）: 使いやすいライセンスのデータセットから数枚を適用 | ❌ 未達。候補 CGIntrinsics（CC BY 4.0）の配布元 www.cs.cornell.edu はこの環境のプロキシが拒否（403）、IIW/SAW の配布元は DNS 解決不可。取得スクリプトとテストは完成。再開条件: 利用者がホストを許可する、またはファイルを共有する |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点10 照合: git ls-remote origin main / git log | ✅ origin/main に 9 コミットを順次 push（badc07e → 75a2648、git log --oneline | wc -l = 9）。.gitignore の tmp/ を git check-ignore で確認済み |
+| 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点12 照合: tests/test_native.py::test_unknown_backend_raises / test_unavailable_backend_raises_instead_of_falling_back、go/decomp TestUnavailableBackendIsAnError | ✅ 未知・非対応バックエンドは BackendUnavailableError（Go 側もエラー）。auto は選択規則を仕様として明記し選んだ名前を返す。.so 未ビルド時は NativeLibraryNotFoundError |
+| 2026-12-21 | 17:24:20 JST | Claude Code | 手順32: git diff --check、最終コミット・push、check-finished-workdoc による §8 完了照合の追記 | ✅ git diff --check 問題なし。§8 を追記（判定: 条件付き完了、観点9 のみ未達）。この記録の直後に本書をコミットして push する |
+| 2026-12-21 | 17:24:20 JST | Claude Code | DoD 観点11 照合: 本書 §7 の全手順の記録と §8 | ✅ 手順 1–32 すべてに記録、§8 あり |
 | | | | | |
+
+---
+
+## 8. 完了照合・調査分析サマリ
+
+### 8.1 調査メタ情報
+
+| 項目 | 内容 |
+| :--- | :--- |
+| 調査日時 | 2026-12-21 08:23:45 UTC+0000（17:23:45 JST） |
+| 調査者 | Claude Code（Claude Opus 5.5）、check-finished-workdoc の手順に従う |
+| 対象作業書 | `/home/claude/intrinsic_image_fu_sandbox/temp/workdoc_Dec21-2026_intrinsic_fu_go_python.md` |
+| 対象リポジトリ/作業ディレクトリ | `/home/claude/intrinsic_image_fu_sandbox`（origin: `https://github.com/yuki-inaho/intrinsic_image_fu_sandbox`, main） |
+| 参照した主な証跡 | `git log` / `git ls-remote`、新規 clone での `uv sync` と `pytest`、`just test` / `just lint` の出力、`docs/benchmark.json`（commit 9c9b063, clean）、`docs/synthetic_eval.json`、`docs/intrinsic_fu_demo.pdf`（pdfinfo/pdftotext/pdffonts）、本書 §7 |
+
+### 8.2 現況サマリ
+
+論文の手法（L0＋ADMM＋FFT）を Go コア＋Python ラッパーで実装し、6 つの Go バックエンドがすべて NumPy 参照実装と許容差内で一致することをテストで確認した（float64 系 1e-14、float32 系 1e-6 程度）。
+正解付き合成データでは提案目標（両ベースラインより良いシーンが過半数）を 7/12 でぎりぎり満たし、白飛び・ハイライト・自然画像 4 枚・収束・アブレーション・低照度強調をノートブックで実行し、13 ページの PDF にした。
+CPU 最適化は 7 実装を同条件で比較し、最速の go-avx2 が NumPy 参照の 5.16 倍（提案目標 5 倍）だった。ただし余裕は小さく、共有 VM の揺れで下回る実行もあり得る。
+利用者の要求のうち「使いやすいライセンスのデータセットから数枚を選んで適用」は未達。候補（CGIntrinsics, CC BY 4.0）の配布元にこの環境から接続できなかったためで、取得スクリプトはテスト済み。
+途中で TDD の順序を守れなかった手順が 2 つ（13, 17: 実装が先行）あり、§7 に記録した。
+
+### 8.3 ゴール要求分析との照合
+
+| Goal/Trace ID | 要求・サブゴール | 判定 | 実態・根拠 | 不足・次アクション |
+| :--- | :--- | :--- | :--- | :--- |
+| TR-1 / SG-2, SG-3, SG-4 | Go コア＋Python ラッパー | 達成 | `go/`（fft, simd, vfft, decomp, capi）、`src/intrinsic_fu/`。新規 clone で `uv sync` → 69 passed | 不要 |
+| TR-2 | 参照実装との一致 | 達成 | `tests/test_backend_parity.py`、`tmp/parity.py` の実測（§7 手順17） | 不要 |
+| TR-3 | 合成生成画像 | 達成 | ノートブック §3、`docs/synthetic_eval.json`（7/12） | 不要（精度の余裕は小さい） |
+| TR-4 | 白飛び画像 | 達成 | ノートブック §4、JSON の overexposure 48 件・highlights 12 件 | 対策（マスク等）は範囲外 |
+| TR-5 | フリーライセンス自然画像 | 達成 | ノートブック §5、`data/SOURCES.md`（CC0×2, PD×2） | 不要 |
+| TR-6 / SG-7 | 関連論文・データセット調査と数枚適用 | 一部達成 | 調査は `docs/datasets.md`、取得スクリプトは `scripts/fetch_dataset_samples.py`＋テスト 3 件。適用は未実施（配布元に接続不可） | 利用者がホスト許可またはファイル共有 → `just fetch-dataset` → ノートブックに節を追加 |
+| TR-7 | テストコード | 達成 | Go 5 パッケージ、pytest 69 件 | 不要 |
+| TR-8 / SG-5 | CPU 最適化（複数手法）と比較 | 達成 | `docs/benchmark.{json,md,png}`、`docs/benchmark_go.txt`（キャッシュブロッキングのアブレーション含む） | 不要 |
+| TR-9 / SG-6 | ノートブック実行と PDF | 達成 | `notebooks/intrinsic_fu_demo.ipynb`（実行済み）、`docs/intrinsic_fu_demo.pdf`（13 ページ） | 不要 |
+| TR-10 / SG-8 | 逐次 commit & push、`.gitignore` で `tmp/` | 達成 | 9 コミット、`git ls-remote origin main` = HEAD、`git check-ignore -v tmp/foo.txt` | 不要 |
+| TR-11 | 作業書スキル運用 | 達成 | 本書（作成→自己レビュー→逐次実行→本章） | 不要 |
+| TR-12 | 暗黙 fallback 禁止 | 達成 | `tests/test_native.py`、`TestUnavailableBackendIsAnError` | 不要 |
+
+### 8.4 完了の定義との照合
+
+| DoD項目 | 判定 | 確認方法 | 根拠 | 備考 |
+| :--- | :--- | :--- | :--- | :--- |
+| 観点1 パッケージが uv sync でビルドされ全バックエンドで動く | 達成 | `/tmp/freshclone` に clone → `uv sync` → `uv run pytest -q` | 69 passed、`.so` 2.8 MB 生成 | |
+| 観点2 参照実装と一致 | 達成 | `tests/test_backend_parity.py` | 許容差内、反復数一致 | |
+| 観点3 test と lint | 達成 | `just test`, `just lint` | 全成功 | |
+| 観点4 SC-3（提案目標） | 達成 | `docs/synthetic_eval.json` summary | 7/12（閾値 7） | 余裕なし |
+| 観点5 白飛び結果 | 達成 | ノートブック §4、JSON | あり | |
+| 観点6 自然画像 3 枚以上 | 達成 | ノートブック §5、`data/SOURCES.md` | 4 枚 | |
+| 観点7 SC-4（提案目標） | 達成 | `docs/benchmark.json` | 5.16 倍（clean tree, 9c9b063） | 揺れで割る可能性あり |
+| 観点8 ノートブックと PDF | 達成 | `tests/test_notebook_outputs.py`, `pdfinfo` | 13 ページ、図あり | |
+| 観点9 データセット数枚の適用 | 未達 | `curl -I` の結果（403 / DNS 失敗、§7） | 適用結果なし | 利用者の判断待ち（停止条件） |
+| 観点10 逐次 push と `.gitignore` | 達成 | `git ls-remote`, `git check-ignore` | 9 コミット | |
+| 観点11 作業記録と §8 | 達成 | 本書 §7・§8 | 全手順に記録 | 手順13・17 の TDD 順序逸脱は記録済み |
+| 観点12 暗黙 fallback なし | 達成 | テスト | 明示エラー | |
+
+### 8.5 実行した調査コマンドと結果
+
+| コマンド | 目的 | 結果概要 | 判定への使い方 |
+| :--- | :--- | :--- | :--- |
+| `git status --short` | 変更状態 | 本章の追記のみが未コミット | 観点10・11 |
+| `git log --oneline \| wc -l`, `git ls-remote origin main` | push 状況 | 9 コミット、リモートと一致（75a2648） | 観点10 |
+| `git clone … /tmp/freshclone && uv sync && uv run pytest -q` | 未追跡ファイルに依存しないことの確認 | 69 passed | 観点1 |
+| `just test` / `just lint` | テストと品質 | 全成功 | 観点3 |
+| `pdfinfo` / `pdftotext` / `pdffonts docs/intrinsic_fu_demo.pdf` | PDF の中身 | 13 ページ、節見出し 1.〜10.、Noto CJK 埋め込み | 観点8 |
+| `python3`（JSON の summary を読む） | SC-3・SC-4 | 7/12、5.16 倍 | 観点4・7 |
+
+### 8.6 未達・未確認項目とリスク
+
+| 区分 | 項目 | 現況 | リスク | 推奨対応 |
+| :--- | :--- | :--- | :--- | :--- |
+| 未達 | データセット（CGIntrinsics, CC BY 4.0）から数枚を例題として適用 | 配布元 `www.cs.cornell.edu` にこの環境のプロキシが接続を拒否 | 実データでの挙動（論文の主張する in-the-wild 品質）を示せていない | ホストを許可するか、手元で `just fetch-dataset` を実行してファイルを共有してもらい、ノートブックに節を追加する |
+| 未確認 | 論文 Table 2 の WHDR 19.20% / AP 98.80% の再現 | IIW/SAW を取得できない（非ゴール） | 実装の品質を論文の数値で比べられない | IIW を入手できたら `metrics.whdr` で評価 |
+| リスク | 速度目標の余裕 | 5.16 倍（目標 5 倍） | 実行環境の揺れで 5 倍を下回る | 必要なら radix-3/5 専用カーネル、要素演算の融合で更に短縮 |
+| リスク | 解釈に依存する点 | Eq. 9・11・14 の読み、S⁰ などを `docs/algorithm.md` に明記 | 著者実装と結果が違う可能性 | 補足資料が手に入れば照合 |
+
+### 8.7 最終判定
+
+**判定:** 条件付き完了（未完了 1 項目）
+
+**理由:** 実装・テスト・最適化の比較・ノートブックと PDF・逐次 push は完了の定義を満たし、証跡がある。観点9（データセットから数枚の適用）だけが、この環境から配布元へ接続できないため未達で、利用者の判断（ホスト許可またはファイル共有）を待つ。
+
+**次アクション:** 利用者が `www.cs.cornell.edu` への接続を許可したら、`just fetch-dataset` で数枚を取得し、ノートブックに例題の節を追加して PDF を作り直す。
