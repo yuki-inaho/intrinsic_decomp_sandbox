@@ -38,18 +38,18 @@ ifu.available_backends()  # この CPU で使えるもの
 
 ## バックエンドと実行時間
 
-640×480、30 反復（収束判定なし）、ウォームアップ 1 回＋5 回の中央値、4 ワーカー、Intel Xeon（AVX-512 対応）4 vCPU。
+640×480、30 反復（収束判定なし）、ウォームアップ 1 回＋5 回の中央値、4 ワーカー、Intel Xeon（AVX-512 対応）4 vCPU、コミット 9c9b063 のクリーンな作業ツリーで計測。
 詳細は [docs/benchmark.md](docs/benchmark.md)、Go のマイクロベンチは [docs/benchmark_go.txt](docs/benchmark_go.txt)。
 
 | backend | 加える最適化 | 時間 [s] | NumPy 比 |
 | :--- | :--- | ---: | ---: |
-| `numpy` | 参照実装（float64、pocketfft の rfft2） | 1.935 | 1.00× |
-| `go-naive` | Go float64、complex128 の行・列 FFT、1 スレッド | 9.113 | 0.21× |
-| `go-parallel` | ＋ goroutine 並列化 | 2.851 | 0.68× |
-| `go-soa64` | ＋ SoA 配置、バッチ Stockham FFT、実画像 2 枚を 1 回の複素 FFT に詰める、キャッシュブロッキング | 1.025 | 1.89× |
-| `go-soa32` | ＋ float32 | 0.948 | 2.04× |
-| `go-avx2` | ＋ AVX2/FMA アセンブリ（radix-2/4 専用と汎用 radix-r） | 0.379 | 5.10× |
-| `go-avx512` | ＋ AVX-512F アセンブリ | 0.435 | 4.45× |
+| `numpy` | 参照実装（float64、pocketfft の rfft2） | 2.024 | 1.00× |
+| `go-naive` | Go float64、complex128 の行・列 FFT、1 スレッド | 9.358 | 0.22× |
+| `go-parallel` | ＋ goroutine 並列化 | 2.628 | 0.77× |
+| `go-soa64` | ＋ SoA 配置、バッチ Stockham FFT、実画像 2 枚を 1 回の複素 FFT に詰める、キャッシュブロッキング | 1.085 | 1.86× |
+| `go-soa32` | ＋ float32 | 0.983 | 2.06× |
+| `go-avx2` | ＋ AVX2/FMA アセンブリ（radix-2/4 専用と汎用 radix-r） | 0.392 | 5.16× |
+| `go-avx512` | ＋ AVX-512F アセンブリ | 0.406 | 4.99× |
 
 このマシンでは AVX-512 は AVX2 より速くなりませんでした。共有 VM のため実行ごとに ±20% 程度ぶれます。
 

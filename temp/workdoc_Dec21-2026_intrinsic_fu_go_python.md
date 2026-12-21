@@ -417,10 +417,10 @@ intrinsic_image_fu_sandbox/
 - [x] 🛠 **エラー時対処**: 自動整形（`ruff format`, `gofmt -w`）後にテストを再実行する。
 
 ### 手順 31: 成果判定（SC-3, SC-4）
-- [ ] 🖐 **操作**: `docs/synthetic_eval.json` と `docs/benchmark.json` から SC-3・SC-4 の判定値を計算し、作業記録と README に書く。
-- [ ] 🔎 **確認**: 達成/未達が数値付きで記録されている。
-- [ ] 🧪 **テスト**: 判定スクリプトの出力を記録する。
-- [ ] 🛠 **エラー時対処**: 未達なら未達のまま記録し、原因の分析を書く（目標を書き換えない）。
+- [x] 🖐 **操作**: `docs/synthetic_eval.json` と `docs/benchmark.json` から SC-3・SC-4 の判定値を計算し、作業記録と README に書く。
+- [x] 🔎 **確認**: 達成/未達が数値付きで記録されている。
+- [x] 🧪 **テスト**: 判定スクリプトの出力を記録する。
+- [x] 🛠 **エラー時対処**: 未達なら未達のまま記録し、原因の分析を書く（目標を書き換えない）。
 
 ### 手順 32: 最終コミット・push・完了照合
 - [ ] 🖐 **操作**: `git diff --check` の後、本書と README をコミットして push し、`check-finished-workdoc` に従って §8 を追記して再度コミット・push する。
@@ -535,4 +535,5 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 | 2026-12-21 | 17:17:51 JST | Claude Code | 追加作業（計画にあった成果物の作成）: docs/algorithm.md（式・解釈・R 更新の等価変形）、docs/datasets.md（§2.5 の表の転記と取得手順）、README.md（使い方・ベンチ・精度・構成） | 手順4・§2.2 で予定していた文書。コード・数値は既存の成果物から転記 |
 | 2026-12-21 | 17:18:16 JST | Claude Code | 手順29: just test（go test ./... と uv run pytest -q） | ✅ Go 5 パッケージ全 ok（capi はテストなし）、pytest 69 passed（skip 0）。ruff format 後に再実行しても 69 passed |
 | 2026-12-21 | 17:18:16 JST | Claude Code | 手順30: just lint（ruff check / ruff format --check / go vet / gofmt） | 初回 ❌ ruff check 8 件（E501 等、bench.py・eval_synthetic.py・テスト）→ uv run ruff format . で 5 ファイル整形し解消。✅ 再実行: All checks passed、33 files already formatted、go vet と gofmt -l は出力なし |
+| 2026-12-21 | 17:23:05 JST | Claude Code | 手順31: 成果判定 SC-3・SC-4（docs/synthetic_eval.json と docs/benchmark.json から計算）。ベンチの出所を明確にするため、全変更をコミット（9c9b063）した後のクリーンな作業ツリーで just bench を再実行し、README・ノートブック・PDF を再生成 | SC-3 ✅（実測・提案目標）: 本手法が両ベースラインより反射率 si-MSE が小さいシーン 7/12、閾値 7 でぎりぎり達成。SC-4 ✅（実測・提案目標）: 7 バックエンドの実測表あり。再計測（commit 9c9b063, git_dirty=False）: numpy 2.024 s、go-avx2 0.392 s で 5.16 倍（go-avx512 0.406 s, 4.99 倍）。注意: 余裕は小さく、共有 VM の揺れ（±20%）で 5 倍を下回る実行もあり得る。小さな画像（256×256, ノートブック §9 のその場計測）では Go 側の固定費が効いて約 2.9 倍。旧計測（10eafd3 + 未コミット差分）の値は README から置き換え済み。ノートブック再実行後も本文中の数値（7/12、反復 27/52/61、低照度 0.143/0.172、S 中央値 0.411/0.259）は出力と一致を確認。pytest 69 passed |
 | | | | | |
