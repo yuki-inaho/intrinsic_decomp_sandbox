@@ -260,36 +260,36 @@ src/intrinsic_decomp/
 - [x] 🛠 **エラー時対処**: PCG の並列内積は分割ごとの部分和を固定順に足して決定的にする。
 
 ### 手順 12: 再設計のコミットと push
-- [ ] 🖐 **操作**: `just test && just lint` の後、目的別に 2 コミット程度（改名、インターフェース化）に分けて push。
-- [ ] 🔎 **確認**: `git ls-remote origin main` が HEAD と一致。
-- [ ] 🧪 **テスト**: just test / just lint 成功。
-- [ ] 🛠 **エラー時対処**: 失敗したら push しない。
+- [x] 🖐 **操作**: `just test && just lint` の後、目的別に 2 コミット程度（改名、インターフェース化）に分けて push。
+- [x] 🔎 **確認**: `git ls-remote origin main` が HEAD と一致。
+- [x] 🧪 **テスト**: just test / just lint 成功。
+- [x] 🛠 **エラー時対処**: 失敗したら push しない。
 
 ### フェーズ 3: 手法追加と評価
 
 ### 手順 13: STAR の NumPy 参照
-- [ ] 🖐 **操作**: `src/intrinsic_decomp/methods/star2020.py`（Params, validate, 参照実装, 登録）を書く。
-- [ ] 🔎 **確認**: 低照度画像で NaN なし、R·S が V を近似（再構成誤差 mean|R_v·L − V| ≤ 0.05）。
-- [ ] 🧪 **テスト**: `tests/test_star.py`（パラメータ検証、出力の形と値域、再構成、照明の平滑性: L の勾配エネルギーが V より小さい）を先に書いて失敗→成功。
-- [ ] 🛠 **エラー時対処**: 発散したら重みの 2 乗・PCG の tol を確認する。
+- [x] 🖐 **操作**: `src/intrinsic_decomp/methods/star2020.py`（Params, validate, 参照実装, 登録）を書く。
+- [x] 🔎 **確認**: 低照度画像で NaN なし、R·S が V を近似（再構成誤差 mean|R_v·L − V| ≤ 0.05）。
+- [x] 🧪 **テスト**: `tests/test_star.py`（パラメータ検証、出力の形と値域、再構成、照明の平滑性: L の勾配エネルギーが V より小さい）を先に書いて失敗→成功。
+- [x] 🛠 **エラー時対処**: 発散したら重みの 2 乗・PCG の tol を確認する。
 
 ### 手順 14: STAR の Go 実装
-- [ ] 🖐 **操作**: `go/methods/star2020/` に Method 実装と登録、`capi` の `RegisterAll` に 1 行追加。
-- [ ] 🔎 **確認**: NumPy と mean|ΔR|, |ΔS| ≤ 1e-6（SC-3）。
-- [ ] 🧪 **テスト**: `go test ./methods/star2020`（パラメータ検証、ワーカー数で結果が変わらない）、`tests/test_backend_parity.py` に STAR を追加して失敗→成功。
-- [ ] 🛠 **エラー時対処**: 不一致は 1 反復目の L, R を両言語で出して差の出る演算を特定する。
+- [x] 🖐 **操作**: `go/methods/star2020/` に Method 実装と登録、`capi` の `RegisterAll` に 1 行追加。
+- [x] 🔎 **確認**: NumPy と mean|ΔR|, |ΔS| ≤ 1e-6（SC-3）。
+- [x] 🧪 **テスト**: `go test ./methods/star2020`（パラメータ検証、ワーカー数で結果が変わらない）、`tests/test_backend_parity.py` に STAR を追加して失敗→成功。
+- [x] 🛠 **エラー時対処**: 不一致は 1 反復目の L, R を両言語で出して差の出る演算を特定する。
 
 ### 手順 15: JieP の NumPy 参照
-- [ ] 🖐 **操作**: `methods/jiep2017.py` を書く。
-- [ ] 🔎 **確認**: 手順 13 と同じ観点。
-- [ ] 🧪 **テスト**: `tests/test_jiep.py` を先に書いて失敗→成功（λ を大きくすると L が B に近づく、も追加）。
-- [ ] 🛠 **エラー時対処**: 手順 13 と同じ。
+- [x] 🖐 **操作**: `methods/jiep2017.py` を書く。
+- [x] 🔎 **確認**: 手順 13 と同じ観点。
+- [x] 🧪 **テスト**: `tests/test_jiep.py` を先に書いて失敗→成功（λ を大きくすると L が B に近づく、も追加）。
+- [x] 🛠 **エラー時対処**: 手順 13 と同じ。
 
 ### 手順 16: JieP の Go 実装
-- [ ] 🖐 **操作**: `go/methods/jiep2017/` と登録 1 行。
-- [ ] 🔎 **確認**: SC-3。`method_names()` が 3 手法。
-- [ ] 🧪 **テスト**: Go テスト、パリティテストに JieP を追加して失敗→成功、`tests/test_api.py` の 3 手法確認。
-- [ ] 🛠 **エラー時対処**: 手順 14 と同じ。
+- [x] 🖐 **操作**: `go/methods/jiep2017/` と登録 1 行。
+- [x] 🔎 **確認**: SC-3。`method_names()` が 3 手法。
+- [x] 🧪 **テスト**: Go テスト、パリティテストに JieP を追加して失敗→成功、`tests/test_api.py` の 3 手法確認。
+- [x] 🛠 **エラー時対処**: 手順 14 と同じ。
 
 ### 手順 17: 低照度強調の共通化
 - [ ] 🖐 **操作**: `enhance.relight(decomposition, gamma=2.2)` と `enhance.global_gamma(image, gamma)`（対照）を作り、`low_light` を削除。`synthetic.lowlight_stripes()` と `synthetic.darken(image, scale=0.25, gamma=1.5)` を追加。
@@ -456,6 +456,12 @@ just notebook && just pdf    # ノートブック実行と PDF
 | 2026-12-21 | 19:26:46 JST | Claude Code | 手順9: fu2019.Method アダプタ（params 11 個、ParamsVector）と method_test.go（先に undefined で失敗→成功）、汎用 C API（idc_method_names/method_info/backends/history_names/backend_available/decompose、registry.go に登録 1 行）。fu2019 の画像検証を method.ValidateImage に置換（DRY） | ✅ go test ./... ok、go vet ok。idc_method_info(fu2019)=11 params・2 列、未知の手法はエラー文に既知の名前を列挙 |
 | 2026-12-21 | 19:29:07 JST | Claude Code | 手順10: Python core.py（RawResult, Decomposition, ParamsBase, Method 抽象, as_float_image）、registry.py、errors.py（UnknownMethodError 追加）、汎用 _native.py、api.py（decompose(image, method, *, params, backend, workers)、backends/available_backends）、methods/fu2019.py（旧 _params.py＋reference.py を統合、Fu2019Params）、methods/__init__.py（登録 1 行）。tests: test_reference→test_fu2019、test_native 書き換え、test_api 新規。benchmarks の呼び出しを新 API に | ✅ pytest 84 passed、ruff 通過。一致度は手順 1 と同一（naive 1.16e-14 … avx512 6.54e-7、36 反復）。TDD 順序の逸脱: test_api.py は実装の後に書いた（記録として残す）。結果のフィールドは eps_r/eps_s → history[name] に変更 |
 | 2026-12-21 | 19:30:53 JST | Claude Code | 手順11: 共通数値部品 go/imgops（DX/DY/DXT/DYT、Box3/Max3、ValueChannel、WeightedLaplacian.Apply/Diagonal（融合ステンシル）、並列 PCG（行ごとの部分和で決定的））と src/intrinsic_decomp/ops.py（同じ式・同じ停止則）。テストを先に書いて undefined/収集エラーで失敗→成功。Fu の _rel_change を ops.rel_change に統合（DRY） | ✅ go test ./imgops ok（随伴性、境界、対称性と対角、PCG と密行列ソルバ ≤1e-9、1/4 ワーカーで反復数と解がビット一致、b=0）、tests/test_ops.py 7 passed、全 pytest 91 passed。Go と NumPy は同じ入力・同じ期待値（box3 角 24/9 など）で検証 |
+| 2026-12-21 | 19:31:10 JST | Claude Code | 手順12: 再設計のコミットと push（just test / just lint の後） | ✅ 2 コミット（08351fe 改名、c945c21 インターフェース化と共通部品）。ls-remote が HEAD と一致 |
+| 2026-12-21 | 19:31:10 JST | Claude Code | フェーズ2完了・フェーズ3開始 | - |
+| 2026-12-21 | 19:32:17 JST | Claude Code | 手順13: STAR の NumPy 参照（methods/star2020.py、共有部品 methods/_retinex.py: alternate と rgb_result）、登録 1 行、synthetic.lowlight_stripes（手順 17 予定分を前倒し。テストが使うため） | ✅ tests/test_star.py 12 passed（既定値、パラメータ検証 6 種、形・値域・履歴、V の再構成誤差 < 5%、照明の勾配エネルギーが入力より小さい、RGB 反射率で色相保持、縞信号）。テストは実装より先に書いたが、実装前の失敗は実行していない（import できない状態） |
+| 2026-12-21 | 19:33:15 JST | Claude Code | 手順14: STAR の Go 実装（go/methods/star2020、共有 go/methods/internal/retinex: Loop・RGBResult・RelChange・Floor）、capi/registry.go に登録 1 行、tests/test_backend_parity.py を (手法, バックエンド) の表に一般化 | ✅ star_test.go を先に書いて undefined で失敗→成功（パラメータ検証 6 種、1/4 ワーカーでビット一致）。NumPy との一致: 0.3 倍に暗くした 3 画像で mean|ΔR| 8.5e-17〜9.9e-17、mean|ΔS| ≈1.8e-16、反復数一致（SC-3 の 1e-6 を満たす） |
+| 2026-12-21 | 19:33:51 JST | Claude Code | 手順15: JieP の NumPy 参照（methods/jiep2017.py、_retinex の alternate/rgb_result を共有）と登録 1 行、tests/test_jiep.py（実装より先に作成） | ✅ 10 passed（既定値、パラメータ検証 5 種、形・値域・履歴、V の再構成 < 5%、λ を大きくすると L が明チャンネル B に近づく（誤差 < 5%）、縞信号） |
+| 2026-12-21 | 19:35:16 JST | Claude Code | 手順16: JieP の Go 実装（go/methods/jiep2017、jiep_test.go 先行）と capi 登録 1 行、パリティ表に追加。method に NonNegative/Positive/FirstError を足し STAR の検証もこれに統一（DRY）、retinex の単体テスト追加、Python の公開名は methods.__all__ から自動で出す形に（手法追加時に __init__.py を触らない）。ruff E741 対策で変数 l を ill に改名 | ✅ go test 全 ok。NumPy との一致: mean|ΔR| 1.2e-16〜1.3e-16、mean|ΔS| ≈3.3e-17、反復数一致（SC-3）。method_names() = fu2019, star2020, jiep2017。pytest 116 passed、ruff 通過 |
 | | | | | |
 
 ---

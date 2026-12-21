@@ -12,7 +12,7 @@ The solvers are written in Go (fu2019 has several CPU backends including AVX2 an
 AVX-512); each method also has a NumPy reference implementation, the ``"numpy"`` backend.
 """
 
-from . import methods  # noqa: F401  (registers the methods)
+from . import methods  # registers the methods
 from .api import DEFAULT_METHOD, available_backends, backends, decompose
 from .core import Decomposition, Method, as_float_image
 from .errors import (
@@ -22,14 +22,13 @@ from .errors import (
     NativeLibraryNotFoundError,
     UnknownMethodError,
 )
-from .methods import Fu2019Params
+from .methods import *  # noqa: F403  (each method's Params class)
 from .registry import get_method, method_names
 
 __all__ = [
     "DEFAULT_METHOD",
     "BackendUnavailableError",
     "Decomposition",
-    "Fu2019Params",
     "IntrinsicDecompError",
     "Method",
     "NativeError",
@@ -41,5 +40,6 @@ __all__ = [
     "decompose",
     "get_method",
     "method_names",
+    *methods.__all__,
 ]
 __version__ = "0.2.0"

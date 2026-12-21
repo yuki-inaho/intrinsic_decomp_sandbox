@@ -116,3 +116,13 @@ def add_highlights(scene: Scene, strength: float = 1.0, shininess: float = 300.0
     raw = scene.image + spec[..., None]
     clipped = np.any(raw > 1.0, axis=-1)
     return np.clip(raw, 0.0, 1.0), float(clipped.mean())
+
+
+def lowlight_stripes(h: int = 96, w: int = 256) -> np.ndarray:
+    """Low-light test signal (workdoc §2.2): grey illumination 0.05·8^(x/(W−1)) (ratio 8 from
+    left to right) times vertical reflectance stripes 2 px wide alternating 0.45 / 0.9
+    (ratio 2). Returns the H×W×3 image R·L."""
+    x = np.arange(w)
+    light = 0.05 * 8.0 ** (x / (w - 1))
+    refl = np.where((x // 2) % 2 == 0, 0.45, 0.9)
+    return np.tile((refl * light)[None, :, None], (h, 1, 3))

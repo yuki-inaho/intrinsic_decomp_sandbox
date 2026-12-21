@@ -104,3 +104,12 @@ func TestNewHistory(t *testing.T) {
 		t.Fatalf("%+v", h)
 	}
 }
+
+func TestScalarChecks(t *testing.T) {
+	if NonNegative("a", 0) != nil || NonNegative("a", -1) == nil || Positive("b", 0) == nil || Positive("b", 1) != nil {
+		t.Fatal("scalar checks")
+	}
+	if FirstError(nil, Positive("x", -1), NonNegative("y", -1)).Error() != "method: x must be > 0, got -1" {
+		t.Fatal("FirstError order")
+	}
+}

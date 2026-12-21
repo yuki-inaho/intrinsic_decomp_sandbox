@@ -157,3 +157,29 @@ func Workers(n int) int {
 	}
 	return n
 }
+
+// NonNegative reports an error unless v >= 0.
+func NonNegative(name string, v float64) error {
+	if v >= 0 {
+		return nil
+	}
+	return fmt.Errorf("method: %s must be >= 0, got %g", name, v)
+}
+
+// Positive reports an error unless v > 0.
+func Positive(name string, v float64) error {
+	if v > 0 {
+		return nil
+	}
+	return fmt.Errorf("method: %s must be > 0, got %g", name, v)
+}
+
+// FirstError returns the first non-nil error.
+func FirstError(errs ...error) error {
+	for _, e := range errs {
+		if e != nil {
+			return e
+		}
+	}
+	return nil
+}
