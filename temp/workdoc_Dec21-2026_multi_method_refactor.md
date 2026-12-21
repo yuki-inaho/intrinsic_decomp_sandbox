@@ -342,16 +342,16 @@ src/intrinsic_decomp/
 - [x] 🛠 **エラー時対処**: 失敗したら push しない。
 
 ### 手順 25: GitHub リポジトリの改名
-- [ ] 🖐 **操作**: `gh api -X PATCH repos/yuki-inaho/intrinsic_image_fu_sandbox -f name=intrinsic_decomp_sandbox`、新しい名前をセッションに追加（`add_repo`）、`git remote set-url origin https://github.com/yuki-inaho/intrinsic_decomp_sandbox`。
-- [ ] 🔎 **確認**: `gh api repos/yuki-inaho/intrinsic_decomp_sandbox --jq .full_name` が新しい名前を返す。
-- [ ] 🧪 **テスト**: `git ls-remote origin main` が HEAD と一致。
-- [ ] 🛠 **エラー時対処**: API が拒否されたら改名せず、拒否の内容と利用者が GitHub の Settings で行う手順を報告する（コード側の改名は済んでいるので作業は続ける）。
+- [x] 🖐 **操作**: `gh api -X PATCH repos/yuki-inaho/intrinsic_image_fu_sandbox -f name=intrinsic_decomp_sandbox`、新しい名前をセッションに追加（`add_repo`）、`git remote set-url origin https://github.com/yuki-inaho/intrinsic_decomp_sandbox`。
+- [x] 🔎 **確認**: `gh api repos/yuki-inaho/intrinsic_decomp_sandbox --jq .full_name` が新しい名前を返す。
+- [x] 🧪 **テスト**: `git ls-remote origin main` が HEAD と一致。
+- [x] 🛠 **エラー時対処**: API が拒否されたら改名せず、拒否の内容と利用者が GitHub の Settings で行う手順を報告する（コード側の改名は済んでいるので作業は続ける）。
 
 ### 手順 26: 新 URL の反映と新しいクローンでの確認
-- [ ] 🖐 **操作**: README・pyproject の URL を新しい名前にしてコミット・push。`/tmp/fresh` に新 URL で clone し `uv sync && just test`。
-- [ ] 🔎 **確認**: 新しいクローンで全テスト成功。
-- [ ] 🧪 **テスト**: just test。
-- [ ] 🛠 **エラー時対処**: clone できない場合は手順 25 の add_repo を確認する。
+- [x] 🖐 **操作**: README・pyproject の URL を新しい名前にしてコミット・push。`/tmp/fresh` に新 URL で clone し `uv sync && just test`。
+- [x] 🔎 **確認**: 新しいクローンで全テスト成功。
+- [x] 🧪 **テスト**: just test。
+- [x] 🛠 **エラー時対処**: clone できない場合は手順 25 の add_repo を確認する。
 
 ### フェーズ 5: 検証と完了照合
 
@@ -416,10 +416,10 @@ just notebook && just pdf    # ノートブック実行と PDF
 - [x] 観点4 (TR-5): STAR・JieP の式・解釈・出典・公式コードを複製していない旨が `docs/algorithm.md` にある。
 - [ ] 観点5 (TR-6, SC-4): 縞テストで STAR と JieP がそれぞれ照明比 ≤ 3.0 かつ縞コントラスト ≥ 1.6（提案目標）。
 - [x] 観点6 (TR-7, SC-5): 640×480 で STAR・JieP の Go 4 ワーカーが NumPy の 3 倍以上速い（提案目標）。
-- [ ] 観点7 (TR-3, SC-6): GitHub リポジトリが新しい名前になり、Python・Go・ライブラリ・C API・ノートブック・PDF の名前が §2.1 の表どおり。
+- [x] 観点7 (TR-3, SC-6): GitHub リポジトリが新しい名前になり、Python・Go・ライブラリ・C API・ノートブック・PDF の名前が §2.1 の表どおり。
 - [x] 観点8 (TR-8, SC-7): 実行済みノートブックと PDF に 3 手法の分解・低照度強調・速度の比較がある。
 - [x] 観点9 (TR-1, SC-8): `docs/architecture.md` の追加手順と STAR/JieP の実差分が一致する。
-- [ ] 観点10 (TR-10): `just test` と `just lint` が成功し、新しい名前の `origin/main` に複数回に分けた push がある。
+- [x] 観点10 (TR-10): `just test` と `just lint` が成功し、新しい名前の `origin/main` に複数回に分けた push がある。
 - [x] 観点11: 本書の全手順に作業記録があり、§8 完了照合がある。
 
 ---
@@ -484,6 +484,9 @@ just notebook && just pdf    # ノートブック実行と PDF
 | 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点9 の照合 | ✅ 手順 28 の判定どおり |
 | 2026-12-21 | 19:55:21 JST | Claude Code | DoD 観点11 の照合と §8 完了照合の記入 | ✅ 観点11 達成。未達: 観点5（STAR の照明比）、観点7・10（GitHub 改名待ち）。手順 25・26 は未完了 |
 | 2026-12-21 | 19:55:21 JST | Claude Code | 手順29: §8 を記入し作業書をコミットして push | ✅ 下のコミットで push（ls-remote で確認） |
+| 2026-12-21 | 20:24:38 JST | Claude Code | 手順25: 利用者が GitHub 上でリポジトリ名を intrinsic_decomp_sandbox に変更（2026-12-21 20:23 JST の返答）。add_repo で新しい名前を追加し、git remote set-url origin https://github.com/yuki-inaho/intrinsic_decomp_sandbox | ✅ gh api repos/yuki-inaho/intrinsic_decomp_sandbox → full_name yuki-inaho/intrinsic_decomp_sandbox。git ls-remote origin main = a19e0dc（ローカル HEAD と一致） |
+| 2026-12-21 | 20:24:38 JST | Claude Code | 手順26: 新 URL で /home/claude/intrinsic_decomp_sandbox に clone（--depth 1）→ uv sync → just test。README・pyproject に旧 URL の記述がないことを確認（旧名は作業書の記録のみ） | ✅ clone の HEAD a19e0dc、uv sync で libintrinsicdecomp.so を生成、Go テスト ok・pytest 124 passed |
+| 2026-12-21 | 20:24:38 JST | Claude Code | DoD 観点7・観点10 の照合、§8.8 追補 | ✅ 観点7（GitHub 上も新しい名前）、観点10（新しい名前の origin/main に分割 push の履歴、just test/lint 成功）を達成。未達は観点5 のみ |
 | | | | | |
 
 ---
@@ -544,3 +547,9 @@ just notebook && just pdf    # ノートブック実行と PDF
 
 **未完了（2 点）**。DoD 観点7・観点10 は GitHub 上の改名（利用者の操作）待ち、観点5 は STAR が提案目標に届かなかった実測結果として未達のまま残す。それ以外の作業はすべて完了し push 済み。
 再開条件: 利用者が GitHub の Settings → General → Repository name で `intrinsic_decomp_sandbox` に改名したら、`git remote set-url origin https://github.com/yuki-inaho/intrinsic_decomp_sandbox` と新 URL での clone・`just test` を行い、手順 25・26 と観点7・10 を閉じる。
+
+### 8.8 追補（利用者の改名後の再照合、2026-12-21 20:25 JST 頃）
+
+- 利用者が GitHub 上でリポジトリ名を `intrinsic_decomp_sandbox` に変更した。リモートを新 URL に切り替え、新 URL での clone・`uv sync`・`just test`（124 passed）を確認し、手順 25・26 と DoD 観点7・10 を閉じた。
+- 残る未達は DoD 観点5（STAR の照明比 3.35 が提案目標 3.0 に届かない）のみ。実測結果として未達のまま残す。
+- 最終判定: 観点5 を除き完了。
