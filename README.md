@@ -31,13 +31,13 @@ just --list                  # タスク一覧
 import intrinsic_decomp as idc
 from intrinsic_decomp import enhance, images, synthetic
 
-img = images.load("coffee")                      # H×W×3, float in [0, 1]（uint8 も可）
-res = idc.decompose(img)                         # 既定は fu2019、backend="auto"（使える最速の Go バックエンド）
+img = images.load("coffee")  # H×W×3, float in [0, 1]（uint8 も可）
+res = idc.decompose(img)  # 既定は fu2019、backend="auto"（使える最速の Go バックエンド）
 res.reflectance, res.shading, res.iterations, res.converged, res.backend, res.history
 
-dark = synthetic.darken(img)                     # 0.25 倍してガンマ 1.5 の低照度版
-res = idc.decompose(dark, "jiep2017")            # "star2020" も同じ
-bright = enhance.relight(res, gamma=2.2)         # E = R ⊙ S^(1/2.2)、どの手法の結果にも使える
+dark = synthetic.darken(img)  # 0.25 倍してガンマ 1.5 の低照度版
+res = idc.decompose(dark, "jiep2017")  # "star2020" も同じ
+bright = enhance.relight(res, gamma=2.2)  # E = R ⊙ S^(1/2.2)、どの手法の結果にも使える
 idc.decompose(dark, "star2020", params=idc.Star2020Params(alpha=0.002), backend="go", workers=4)
 idc.method_names(), idc.available_backends("fu2019")
 ```
