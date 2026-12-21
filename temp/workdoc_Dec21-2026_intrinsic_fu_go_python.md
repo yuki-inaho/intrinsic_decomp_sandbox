@@ -367,10 +367,10 @@ intrinsic_image_fu_sandbox/
 - [x] 🛠 **エラー時対処**: 403 は再試行しない（プロキシ方針）。
 
 ### 手順 23: Python 部分のコミットと push
-- [ ] 🖐 **操作**: `src/ tests/ scripts/ data/ pyproject.toml uv.lock` をコミットし push する。
-- [ ] 🔎 **確認**: `git log origin/main --oneline` に含まれる。
-- [ ] 🧪 **テスト**: push 前に `uv run pytest -q` 成功。
-- [ ] 🛠 **エラー時対処**: テスト失敗時は push しない。
+- [x] 🖐 **操作**: `src/ tests/ scripts/ data/ pyproject.toml uv.lock` をコミットし push する。
+- [x] 🔎 **確認**: `git log origin/main --oneline` に含まれる。
+- [x] 🧪 **テスト**: push 前に `uv run pytest -q` 成功。
+- [x] 🛠 **エラー時対処**: テスト失敗時は push しない。
 
 ### 手順 24: ベンチマーク（`benchmarks/bench.py`）
 - [ ] 🖐 **操作**: §2.4 の条件で全バックエンドとスレッドスケーリングを計測し、`docs/benchmark.json`, `docs/benchmark.md`, `docs/benchmark.png` を出力する（`just bench`）。
@@ -526,4 +526,5 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 | 2026-12-21 | 16:52:49 JST | Claude Code | 手順20: images.py（scikit-image 同梱の CC0/PD 画像 4 枚の読込とライセンス情報）と data/SOURCES.md。テスト tests/test_images.py を先に作成 | ✅ 実装前: collection error。実装後: 7 passed（全画像に CC0-1.0 / Public domain と作者・出典、[0,1] の float64 H×W×3、寸法一致、未知名で KeyError、SOURCES.md に全画像）。画像はリポジトリへ複製せず scikit-image から読む |
 | 2026-12-21 | 16:53:00 JST | Claude Code | 手順21: enhance.py（低照度強調 I / S^(1/γ), γ=2.2）。テスト tests/test_enhance.py を先に作成 | ✅ 実装前: collection error。初回 1 failed: テストの期待値『gamma=1 で恒等』が誤り（gamma=1 では S が変わらず出力は I/S）。作業書の手順21の記述とテストを『gamma=1 で反射率 I/S』に修正し 2 passed（暗い画像の平均が 1.5 倍以上に上がる、gamma=1 で I/S） |
 | 2026-12-21 | 16:54:15 JST | Claude Code | 手順22: scripts/fetch_dataset_samples.py（HTTP Range でリモート ZIP の中央ディレクトリと選んだメンバーだけ取得、ZIP64・stored/deflate 対応、CC BY 4.0 の帰属表示 ATTRIBUTION.txt を出力）と just fetch-dataset。テスト tests/test_fetch_dataset.py を先に作成 | ✅ 実装前: collection error。途中の失敗 2 件: (1) テスト側で spec から読んだモジュールを sys.modules に登録しておらず dataclass が失敗→登録して解消、(2) 中央ディレクトリの struct 書式の誤り（先頭スキップ 10→6 バイト）→修正、(3) テスト用 ZIP の作り方の誤り（書き込み後に compress_type を書き換えて中身と不一致）→ZipInfo に事前設定。最終: 3 passed（メンバー一覧が zipfile と一致、正規表現で 8 件だけ取り出し内容一致、転送量 < ZIP 全体の 1/2、一致なしで ValueError）。実ホスト www.cs.cornell.edu は 16:3x JST にプロキシ 403 確認済みのため再試行せず。SC-7 / DoD 観点9 は停止条件（利用者にホスト許可の判断を求める） |
+| 2026-12-21 | 16:54:49 JST | Claude Code | 手順23: Python 部分のコミット・push（push 前に uv run pytest -q: 65 passed、ruff check / format --check 通過、go test ./... ok） | ✅ commit 4089dea を push（822fe19..4089dea、ls-remote と HEAD 一致）。ruff の指摘（E501 2 件、B007 1 件）を修正し ruff format で 12 ファイル整形済み。hatch_build.py の整形差分はこのコミットに含め忘れたため次のコミットに入れる |
 | | | | | |
