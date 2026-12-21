@@ -385,16 +385,16 @@ intrinsic_image_fu_sandbox/
 - [x] 🛠 **エラー時対処**: 本手法がベースラインに負けても条件を変えずそのまま記録する（SC-3 は未達として残す）。
 
 ### 手順 26: ノートブック作成（`notebooks/intrinsic_fu_demo.ipynb`）
-- [ ] 🖐 **操作**: 日本語で次の節を持つノートブックを作る: 1 概要と式、2 API とバックエンド、3 合成正解データ（評価表・図）、4 白飛び、5 フリーライセンス自然画像、6 収束曲線（論文 Fig. 4 相当）、7 アブレーション（論文 Table 1 相当）、8 低照度強調、9 ベンチマーク、10 データセット調査と未取得の理由。
-- [ ] 🔎 **確認**: `uv run jupyter nbconvert --to notebook --execute --inplace notebooks/intrinsic_fu_demo.ipynb` がエラーなしで終わる。
-- [ ] 🧪 **テスト**: 実行ログにエラーがないこと、全コードセルが実行済みであることを `tests/test_notebook_outputs.py`（実行済み ipynb を読み、全コードセルに `execution_count` がある・`error` 出力がない・`image/png` 出力が 10 個以上）で確認する（先に書き、未実行状態で失敗→実行後に成功）。
-- [ ] 🛠 **エラー時対処**: カーネル未登録なら `uv run python -m ipykernel install --user --name intrinsic-fu` を実行する。
+- [x] 🖐 **操作**: 日本語で次の節を持つノートブックを作る: 1 概要と式、2 API とバックエンド、3 合成正解データ（評価表・図）、4 白飛び、5 フリーライセンス自然画像、6 収束曲線（論文 Fig. 4 相当）、7 アブレーション（論文 Table 1 相当）、8 低照度強調、9 ベンチマーク、10 データセット調査と未取得の理由。
+- [x] 🔎 **確認**: `uv run jupyter nbconvert --to notebook --execute --inplace notebooks/intrinsic_fu_demo.ipynb` がエラーなしで終わる。
+- [x] 🧪 **テスト**: 実行ログにエラーがないこと、全コードセルが実行済みであることを `tests/test_notebook_outputs.py`（実行済み ipynb を読み、全コードセルに `execution_count` がある・`error` 出力がない・`image/png` 出力が 10 個以上）で確認する（先に書き、未実行状態で失敗→実行後に成功）。
+- [x] 🛠 **エラー時対処**: カーネル未登録なら `uv run python -m ipykernel install --user --name intrinsic-fu` を実行する。
 
 ### 手順 27: PDF レンダリング（`docs/intrinsic_fu_demo.pdf`）
-- [ ] 🖐 **操作**: `notebooks/latex/` に xeCJK を読み込む nbconvert テンプレートを置き、`just pdf` で PDF を作る。
-- [ ] 🔎 **確認**: `pdfinfo docs/intrinsic_fu_demo.pdf` のページ数 ≥ 10、`pdftotext` に日本語の節見出しが出る、`pdfimages -list` で図が 10 枚以上。
-- [ ] 🧪 **テスト**: 上記 3 コマンドの結果を作業記録に残す。
-- [ ] 🛠 **エラー時対処**: LaTeX エラーは `--debug` でログを出し、未対応文字（絵文字など）をノートブックから除く。
+- [x] 🖐 **操作**: `notebooks/latex/` に xeCJK を読み込む nbconvert テンプレートを置き、`just pdf` で PDF を作る。
+- [x] 🔎 **確認**: `pdfinfo docs/intrinsic_fu_demo.pdf` のページ数 ≥ 10、`pdftotext` に日本語の節見出しが出る、`pdfimages -list` で図が 10 枚以上。
+- [x] 🧪 **テスト**: 上記 3 コマンドの結果を作業記録に残す。
+- [x] 🛠 **エラー時対処**: LaTeX エラーは `--debug` でログを出し、未対応文字（絵文字など）をノートブックから除く。
 
 ### 手順 28: ベンチ・評価・ノートブック・PDF のコミットと push
 - [ ] 🖐 **操作**: `benchmarks/ docs/ notebooks/` をコミットし push する。
@@ -529,4 +529,6 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 | 2026-12-21 | 16:54:49 JST | Claude Code | 手順23: Python 部分のコミット・push（push 前に uv run pytest -q: 65 passed、ruff check / format --check 通過、go test ./... ok） | ✅ commit 4089dea を push（822fe19..4089dea、ls-remote と HEAD 一致）。ruff の指摘（E501 2 件、B007 1 件）を修正し ruff format で 12 ファイル整形済み。hatch_build.py の整形差分はこのコミットに含め忘れたため次のコミットに入れる |
 | 2026-12-21 | 17:08:02 JST | Claude Code | 手順24: ベンチマーク benchmarks/bench.py（just bench → docs/benchmark.{json,md,png}）と Go マイクロベンチ（just bench-go → docs/benchmark_go.txt）。テスト tests/test_bench_smoke.py を先に作成。計測前に下記の最適化を追加 | ✅ 実装前: smoke テスト 1 failed（スクリプトなし）→実装後 1 passed。最適化の経過（480×640・30 反復・4 workers、Go ベンチ）: (a) 初版 go-avx2 522 ms。pprof で汎用 r×r カーネルが 46%→ (b) radix-2/4 専用カーネルを汎用 Go・AVX2・AVX-512 で追加（simd/radix.go, radix_*_amd64.s, テスト radix_test.go 全 PASS）: Filter2D 汎用 f32 17.5→8.6 ms、AVX2 4.6→4.0 ms。(c) 奇数段のコピーを kernel(r=1) から copy() に変更。(d) キャッシュブロッキング（全 FFT 段を 32 レーンずつ通す、vfft.LaneBlock）: AVX2 W4 4.0→2.35 ms（block 16/32/64/128/なし = 3.08/2.75/3.12/4.05/3.98 ms）。(e) 要素演算ループの剰余（(x+1)%w）を除去: go-avx2 371→333 ms。最終 just bench（Python から計測、中央値 5 回）: numpy 1.935 s / go-naive 9.113 / go-parallel 2.851 / go-soa64 1.025 / go-soa32 0.948 / go-avx2 0.379 / go-avx512 0.435 s。スレッドスケーリング go-avx2 1/2/4 = 0.853/0.596/0.457 s（共有 VM のため実行ごとに ±20% 程度ぶれる）。全テスト再実行: go test 全 ok、pytest 65 passed、NumPy との一致は f32 系でも mean|ΔR| ≤1.2e-6 |
 | 2026-12-21 | 17:09:26 JST | Claude Code | 手順25: 合成評価 benchmarks/eval_synthetic.py（just eval → docs/synthetic_eval.json、go-soa64 で実行。12 シーン×{本手法, B1, B2}、白飛び 4 段階、ハイライト、アブレーション A1–A5）。テスト tests/test_eval_smoke.py を先に作成 | ✅ 実装前: 1 failed → 実装後 1 passed。実行 42 s。結果（実測）: 本手法が B1・B2 の両方より反射率 si-MSE が小さいシーン 7/12（閾値 7、SC-3 はぎりぎり達成）。中央値 si-MSE_R 本手法 0.00430 / B1 0.01061 / B2 0.00859、si-MSE_S 0.00788 / 0.01755 / 0.01214。全 12 シーン収束（反復中央値 29）。白飛び: 露出 1.0/1.5/2.0/3.0 でクリップ画素率中央値 0/35%/65%/97%、si-MSE_R 中央値 0.0043/0.0066/0.0131/0.0246。アブレーション si-MSE_R 中央値: 完全版 0.00430、fr なし 0.00558、L1 0.00433、L2 0.00435、fs なし 0.00431、fa なし 0.01061（この合成データでは λa の寄与が最大で、L0 と L1/L2 の差は小さい。論文 Table 1 ほどの差は出ない） |
+| 2026-12-21 | 17:13:49 JST | Claude Code | 手順26: ノートブック notebooks/intrinsic_fu_demo.ipynb（10 節、日本語、生成スクリプト notebooks/build_notebook.py）。テスト tests/test_notebook_outputs.py を先に作成 | ✅ 実装前: 2 failed（ノートブックなし）。nbconvert --execute --inplace で実行（約 26 s、エラーなし）→ 2 passed（全コードセル実行済み、error 出力なし、PNG 19 枚、## 1.〜## 10. の節）。図を目視確認したところ、事前に書いた考察 3 か所が実際の結果と違っていたため結果に合わせて書き直した: (1) 合成画像で文字ラベルがシェーディングにも写る・明るいパッチで S=max(S,max_c I) に張り付き多角形の縁がシェーディングに残る、(2) ハイライトは反射率にも白い斑点として残る、(3) 自然画像の木目・毛並みはシェーディングにも写る。低照度強調は既定パラメータでは平均輝度 0.097→0.143（約 1.5 倍）と弱く、参考の λa=0 でも 0.172 で、ノートブックにその旨と推測である旨を記載 |
+| 2026-12-21 | 17:16:34 JST | Claude Code | 手順27: PDF 化（notebooks/latex/jp.tex.j2 = xelatex + xeCJK + Noto CJK、just pdf → docs/intrinsic_fu_demo.pdf） | ✅ pdfinfo: 13 ページ（≥10）、pdftotext に日本語の節見出し 1.〜10.、pdfimages の image 38 個（≥10、ソフトマスク含む）、pdffonts に NotoSerifCJKjp/NotoSansCJKjp が埋め込み。途中の失敗と修正: (1) 初版は表の print が 110 文字超で PDF 上で折り返し→列を詰めた、(2) LaTeX の自動節番号と見出しの番号が二重（1.1 1.）→ secnumdepth 0、(3) タイトルの & と著者名の _ が未エスケープで xelatex 失敗→タイトルの & を除き著者メタデータを削除。PDF のページを縮小画像で目視確認済み |
 | | | | | |

@@ -47,3 +47,12 @@ bench-go:
 # Synthetic ground-truth evaluation (docs/synthetic_eval.json)
 eval: build-go
     uv run python benchmarks/eval_synthetic.py --out docs/synthetic_eval.json
+
+# Regenerate and execute the demo notebook in place
+notebook: build-go
+    uv run python notebooks/build_notebook.py
+    cd notebooks && uv run jupyter nbconvert --to notebook --execute --inplace intrinsic_fu_demo.ipynb --ExecutePreprocessor.timeout=1800
+
+# Render the executed notebook to docs/intrinsic_fu_demo.pdf (xelatex + xeCJK)
+pdf:
+    cd notebooks && uv run jupyter nbconvert --to pdf --template-file latex/jp.tex.j2 --output-dir ../docs intrinsic_fu_demo.ipynb

@@ -1,0 +1,12 @@
+((*- extends 'index.tex.j2' -*))
+((=- nbconvert LaTeX template with Japanese support (xelatex + xeCJK, Noto CJK fonts). -=))
+
+((* block docclass *))
+\documentclass[10pt]{article}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK JP}
+\setCJKsansfont{Noto Sans CJK JP}
+\setCJKmonofont{Noto Sans Mono CJK JP}
+\usepackage[margin=2cm]{geometry}
+\setcounter{secnumdepth}{0} % the notebook headings carry their own numbers
+((* endblock docclass *))
