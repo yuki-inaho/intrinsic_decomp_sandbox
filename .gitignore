@@ -1,0 +1,16 @@
+# scratch space (never committed)
+tmp/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Go shared library built by `just build-go` / the hatch build hook
+src/intrinsic_fu/_lib/
