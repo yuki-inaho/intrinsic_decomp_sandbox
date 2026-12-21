@@ -31,3 +31,7 @@ lint:
     uv run ruff check .
     uv run ruff format --check .
     cd go && go vet ./... && test -z "$(gofmt -l .)"
+
+# Download a few CGIntrinsics (CC BY 4.0) members by HTTP Range (needs access to www.cs.cornell.edu)
+fetch-dataset select='\.png$' limit='8':
+    uv run python scripts/fetch_dataset_samples.py --select '{{select}}' --limit {{limit}} --out tmp/cgintrinsics_samples

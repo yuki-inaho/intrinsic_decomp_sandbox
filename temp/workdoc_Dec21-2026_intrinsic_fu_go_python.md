@@ -180,10 +180,10 @@ intrinsic_image_fu_sandbox/
 
 *   合成正解データ: `intrinsic_fu.synthetic.make_scene(seed, kind)` で `seed = 0..11`、`kind` は `"patches"`（ボロノイ状の区分定数反射率）と `"stripes_text"`（縞＋文字状パターン）を seed の偶奇で交互、サイズ 256×256、シェーディングは高さ場の Lambert 陰影（光源方向は seed から決定）、照明は白色、正解の `I = R×S` を [0,1] にクリップしない版（白飛びなし）。
 *   指標: スケール不変 MSE（si-MSE, Grosse et al. 2009）と LMSE（窓 20、ステップ 10）。反射率は 3 チャンネル、シェーディングは 1 チャンネル。
-*   ベースライン: B1「一定シェーディング」(`S = s̄`, `R = I/S`)、B2「輝度シェーディング」(`S = max(輝度, max_c I)`, `R = I/S`)。
+*   ベースライン: B1「一定シェーディング」(`S = 画像全体の最大値`（定数。`I ≤ S` を満たすため。si-MSE はスケール不変なので定数の値は結果に影響しない。手順19で `S = s̄` から修正）, `R = I/S`)、B2「輝度シェーディング」(`S = max(輝度, max_c I)`, `R = I/S`)。
 *   アブレーション（論文 Table 1 相当、5 種）: A1「fr なし」(`λr = 0`)、A2「L0→L1」(`sparsity="l1"`)、A3「L0→L2」(`sparsity="l2"`)、A4「fs なし」(`λs = 0`)、A5「fa なし」(`λa = 0`)。他のパラメータは既定値のまま。
 *   SC-3 の判定式: シーンごとに `siMSE_R(本手法) < min(siMSE_R(B1), siMSE_R(B2))` を満たすシーン数 ≥ 7（12 シーン中）。シェーディングの si-MSE も同様に数えて併記する（判定には反射率のみ使う）。
-*   白飛び実験: 同じシーンを露出倍率 `{1.0, 1.5, 2.0, 3.0}` で明るくして [0,1] にクリップし、クリップ画素の割合と指標を記録。
+*   白飛び実験: 同じシーンを露出倍率 `{1.0, 1.5, 2.0, 3.0}` で明るくして [0,1] にクリップし、クリップ画素の割合と指標を記録。加えて鏡面ハイライト（Blinn-Phong、白色、shininess 300、強度 1.0）を足してクリップした版も評価する（手順19で追加）。
 *   ベンチマーク: 入力は合成シーン seed=0 を 640×480 に生成、`max_iter = 30` で停止判定を無効化（`eps = 0`）し全バックエンドで反復回数を揃える。ウォームアップ 1 回の後 5 回の中央値。スレッド数 4（`nproc = 4`）、加えて最速バックエンドでスレッド数 1/2/4 のスケーリング。計時は Python 側の `time.perf_counter` で `decompose()` 全体（入出力変換を含む）。ハードウェア: Intel Xeon（AVX-512 対応）4 vCPU, 15 GB RAM。
 
 #### 2.5 データセット調査（手順 5 で確定済みの内容を `docs/datasets.md` に転記する）
@@ -271,100 +271,100 @@ intrinsic_image_fu_sandbox/
 ### フェーズ 2: メイン機能の実装
 
 ### 手順 7: リポジトリのスケルトン作成と初回 push
-- [ ] 🖐 **操作**: `.gitignore`（`tmp/`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ruff_cache/`, `src/intrinsic_fu/_lib/`, `build/`, `dist/`, `.ipynb_checkpoints/`）、`README.md`、`justfile`、`pyproject.toml`、`hatch_build.py`、`go/go.mod` を作り、本書と一緒にコミットして `main` へ push する。
-- [ ] 🔎 **確認**: `git ls-remote origin main` がハッシュを返し、`git check-ignore tmp/x` が `tmp/x` を返す。
-- [ ] 🧪 **テスト**: `git check-ignore -v tmp/foo.txt` が `.gitignore` の `tmp/` 行を示す。
-- [ ] 🛠 **エラー時対処**: push が 403/権限エラーなら利用者にリポジトリ権限を確認する（勝手に別リポジトリへ push しない）。413 なら `push.negotiate=true` を付ける。
+- [x] 🖐 **操作**: `.gitignore`（`tmp/`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ruff_cache/`, `src/intrinsic_fu/_lib/`, `build/`, `dist/`, `.ipynb_checkpoints/`）、`README.md`、`justfile`、`pyproject.toml`、`hatch_build.py`、`go/go.mod` を作り、本書と一緒にコミットして `main` へ push する。
+- [x] 🔎 **確認**: `git ls-remote origin main` がハッシュを返し、`git check-ignore tmp/x` が `tmp/x` を返す。
+- [x] 🧪 **テスト**: `git check-ignore -v tmp/foo.txt` が `.gitignore` の `tmp/` 行を示す。
+- [x] 🛠 **エラー時対処**: push が 403/権限エラーなら利用者にリポジトリ権限を確認する（勝手に別リポジトリへ push しない）。413 なら `push.negotiate=true` を付ける。
 
 ### 手順 8: Go スカラー FFT（`go/fft`）
-- [ ] 🖐 **操作**: 先に `go/fft/fft_test.go`（長さ 1–17, 31, 60, 64, 97, 100, 128, 243, 427, 480, 640 で素朴 DFT と比較、逆変換で恒等、ゼロ長は panic）を書いて失敗を確認し、`go/fft/fft.go`（2/3/4/5/7 の mixed-radix Stockham、それ以外の素因数を含む長さは Bluestein）を実装する。
-- [ ] 🔎 **確認**: 素朴 DFT との最大誤差 ≤ 1e-9·N（相対）。
-- [ ] 🧪 **テスト**: `cd go && go test ./fft/ -run . -v` が実装前に失敗（コンパイルエラー）、実装後に成功。
-- [ ] 🛠 **エラー時対処**: 特定の長さだけ失敗する場合は因数分解と各段の stride を表示するデバッグテストで原因段を特定する。
+- [x] 🖐 **操作**: 先に `go/fft/fft_test.go`（長さ 1–17, 31, 60, 64, 97, 100, 128, 243, 427, 480, 640 で素朴 DFT と比較、逆変換で恒等、ゼロ長は panic）を書いて失敗を確認し、`go/fft/fft.go`（2/3/4/5/7 の mixed-radix Stockham、それ以外の素因数を含む長さは Bluestein）を実装する。
+- [x] 🔎 **確認**: 素朴 DFT との最大誤差 ≤ 1e-9·N（相対）。
+- [x] 🧪 **テスト**: `cd go && go test ./fft/ -run . -v` が実装前に失敗（コンパイルエラー）、実装後に成功。
+- [x] 🛠 **エラー時対処**: 特定の長さだけ失敗する場合は因数分解と各段の stride を表示するデバッグテストで原因段を特定する。
 
 ### 手順 9: SIMD カーネル（`go/simd`）
-- [ ] 🖐 **操作**: 先に `go/simd/kernels_test.go`（汎用版と AVX2 版・AVX-512 版の結果一致、長さ 0–67 の端数処理）を書き、`kernels.go`（汎用 float32/float64）、`kernels_amd64.go` + `avx2_amd64.s` + `avx512_amd64.s`（float32 の複素バタフライ radix-2/4、複素スカラー積和、複素スカラー積、実数スケール）を実装する。CPU 判定は `golang.org/x/sys/cpu`。
-- [ ] 🔎 **確認**: AVX2・AVX-512 版が汎用版と最大誤差 ≤ 1e-6（相対）で一致。非対応 CPU では該当テストを理由付きで skip。
-- [ ] 🧪 **テスト**: `cd go && go test ./simd/ -v` が実装前に失敗、実装後に成功。
-- [ ] 🛠 **エラー時対処**: アセンブリの引数オフセット誤りは `go vet ./simd/`（asmdecl）で検出する。SIGILL は CPU 判定漏れなので判定を追加する。
+- [x] 🖐 **操作**: 先に `go/simd/kernels_test.go`（汎用版と AVX2 版・AVX-512 版の結果一致、長さ 0–67 の端数処理）を書き、`kernels.go`（汎用 float32/float64）、`kernels_amd64.go` + `avx2_amd64.s` + `avx512_amd64.s`（float32 の複素バタフライ radix-2/4、複素スカラー積和、複素スカラー積、実数スケール）を実装する。CPU 判定は `golang.org/x/sys/cpu`。
+- [x] 🔎 **確認**: AVX2・AVX-512 版が汎用版と最大誤差 ≤ 1e-6（相対）で一致。非対応 CPU では該当テストを理由付きで skip。
+- [x] 🧪 **テスト**: `cd go && go test ./simd/ -v` が実装前に失敗、実装後に成功。
+- [x] 🛠 **エラー時対処**: アセンブリの引数オフセット誤りは `go vet ./simd/`（asmdecl）で検出する。SIGILL は CPU 判定漏れなので判定を追加する。
 
 ### 手順 10: バッチ SoA FFT（`go/vfft`）
-- [ ] 🖐 **操作**: 先に `go/vfft/vfft_test.go`（各長さ・レーン数で `go/fft` と一致、float32/float64、カーネル種別ごと、Bluestein 長を含む）を書き、`vfft.go`（行をベクトルとする Stockham, Bluestein, 汎用/AVX2/AVX-512 カーネルを切り替える `Kernels` インタフェース）を実装する。
-- [ ] 🔎 **確認**: float64 で相対誤差 ≤ 1e-10、float32 で ≤ 1e-4。
-- [ ] 🧪 **テスト**: `cd go && go test ./vfft/ -v` が実装前に失敗、実装後に成功。
-- [ ] 🛠 **エラー時対処**: Bluestein の長さ M が 2 の冪でないと誤る。M の計算を単体テストで固定する。
+- [x] 🖐 **操作**: 先に `go/vfft/vfft_test.go`（各長さ・レーン数で `go/fft` と一致、float32/float64、カーネル種別ごと、Bluestein 長を含む）を書き、`vfft.go`（行をベクトルとする Stockham, Bluestein, 汎用/AVX2/AVX-512 カーネルを切り替える `Kernels` インタフェース）を実装する。
+- [x] 🔎 **確認**: float64 で相対誤差 ≤ 1e-10、float32 で ≤ 1e-4。
+- [x] 🧪 **テスト**: `cd go && go test ./vfft/ -v` が実装前に失敗、実装後に成功。
+- [x] 🛠 **エラー時対処**: Bluestein の長さ M が 2 の冪でないと誤る。M の計算を単体テストで固定する。
 
 ### 手順 11: 転置と 2D 実数ペアフィルタ（`go/vfft`）
-- [ ] 🖐 **操作**: 先に `filter2d_test.go`（ランダム 2 画像を詰めて周期畳み込みカーネルで濾波した結果が、`go/fft` による 2D FFT 直接計算と一致）を書き、ブロック転置と `Filter2D`（列 FFT→転置→列 FFT→実カーネル乗算→逆変換）を goroutine 並列で実装する。
-- [ ] 🔎 **確認**: H, W が (64,64), (48,80), (97,61), (480,640) で一致。
-- [ ] 🧪 **テスト**: `cd go && go test ./vfft/ -run Filter2D -v` が実装前に失敗、実装後に成功。
-- [ ] 🛠 **エラー時対処**: 実部・虚部が入れ替わる場合はカーネルの偶対称性（`K[u] = K[-u]`）をテストで確認する。
+- [x] 🖐 **操作**: 先に `filter2d_test.go`（ランダム 2 画像を詰めて周期畳み込みカーネルで濾波した結果が、`go/fft` による 2D FFT 直接計算と一致）を書き、ブロック転置と `Filter2D`（列 FFT→転置→列 FFT→実カーネル乗算→逆変換）を goroutine 並列で実装する。
+- [x] 🔎 **確認**: H, W が (64,64), (48,80), (97,61), (480,640) で一致。
+- [x] 🧪 **テスト**: `cd go && go test ./vfft/ -run Filter2D -v` が実装前に失敗、実装後に成功。
+- [x] 🛠 **エラー時対処**: 実部・虚部が入れ替わる場合はカーネルの偶対称性（`K[u] = K[-u]`）をテストで確認する。
 
 ### 手順 12: Go ソルバ（`go/decomp`）AoS 系バックエンド
-- [ ] 🖐 **操作**: 先に `go/decomp/decomp_test.go`（制約 `S ≥ max_c I`、平坦画像で `R` が定数、`go-naive` と `go-parallel` の一致、パラメータ検証エラー）を書き、§2.1 のとおり `go-naive` と `go-parallel` を実装する。
-- [ ] 🔎 **確認**: 2 バックエンドの R/S が平均絶対差 ≤ 1e-12 で一致。
-- [ ] 🧪 **テスト**: `cd go && go test ./decomp/ -v` が実装前に失敗、実装後に成功。
-- [ ] 🛠 **エラー時対処**: 不一致は並列分割の境界（行ブロック端の周期差分）を疑い、1 行ずつ比較するテストで特定する。
+- [x] 🖐 **操作**: 先に `go/decomp/decomp_test.go`（制約 `S ≥ max_c I`、平坦画像で `R` が定数、`go-naive` と `go-parallel` の一致、パラメータ検証エラー）を書き、§2.1 のとおり `go-naive` と `go-parallel` を実装する。
+- [x] 🔎 **確認**: 2 バックエンドの R/S が平均絶対差 ≤ 1e-12 で一致。
+- [x] 🧪 **テスト**: `cd go && go test ./decomp/ -v` が実装前に失敗、実装後に成功。
+- [x] 🛠 **エラー時対処**: 不一致は並列分割の境界（行ブロック端の周期差分）を疑い、1 行ずつ比較するテストで特定する。
 
 ### 手順 13: Go ソルバ SoA 系バックエンド
-- [ ] 🖐 **操作**: 先にテスト（`go-soa64` が `go-naive` と平均絶対差 ≤ 1e-9、`go-soa32`/`go-avx2`/`go-avx512` が ≤ 2e-3）を追加し、`go-soa64`, `go-soa32`, `go-avx2`, `go-avx512` を実装する（実数ペア詰め込み・バッチ FFT・カーネル切替）。
-- [ ] 🔎 **確認**: 上記許容差で一致し、非対応 CPU でのバックエンド要求はエラーを返す。
-- [ ] 🧪 **テスト**: `cd go && go test ./decomp/ -v` が新テストで失敗→成功。
-- [ ] 🛠 **エラー時対処**: float32 版の不一致が大きい場合は L0 閾値の反転画素数を数えるデバッグ出力で原因を切り分ける（許容差を緩めて隠さない）。
+- [x] 🖐 **操作**: 先にテスト（`go-soa64` が `go-naive` と平均絶対差 ≤ 1e-9、`go-soa32`/`go-avx2`/`go-avx512` が ≤ 2e-3）を追加し、`go-soa64`, `go-soa32`, `go-avx2`, `go-avx512` を実装する（実数ペア詰め込み・バッチ FFT・カーネル切替）。
+- [x] 🔎 **確認**: 上記許容差で一致し、非対応 CPU でのバックエンド要求はエラーを返す。
+- [x] 🧪 **テスト**: `cd go && go test ./decomp/ -v` が新テストで失敗→成功。
+- [x] 🛠 **エラー時対処**: float32 版の不一致が大きい場合は L0 閾値の反転画素数を数えるデバッグ出力で原因を切り分ける（許容差を緩めて隠さない）。
 
 ### 手順 14: Go の C API（`go/capi`）と共有ライブラリのビルド
-- [ ] 🖐 **操作**: `go/capi/main.go` に `ifu_version`, `ifu_backend_available`, `ifu_decompose`, `ifu_last_error` を `//export` で実装し、`just build-go` で `src/intrinsic_fu/_lib/libintrinsicfu.so` を作る。
-- [ ] 🔎 **確認**: `nm -D src/intrinsic_fu/_lib/libintrinsicfu.so | grep ifu_` に 4 関数が出る。
-- [ ] 🧪 **テスト**: 手順 17 の `tests/test_native.py` が固定する（ここでは `just build-go` 成功を確認）。
-- [ ] 🛠 **エラー時対処**: cgo が無効（`CGO_ENABLED=0`）なら `CGO_ENABLED=1` を justfile で明示する。
+- [x] 🖐 **操作**: `go/capi/main.go` に `ifu_version`, `ifu_backend_available`, `ifu_decompose`, `ifu_last_error` を `//export` で実装し、`just build-go` で `src/intrinsic_fu/_lib/libintrinsicfu.so` を作る。
+- [x] 🔎 **確認**: `nm -D src/intrinsic_fu/_lib/libintrinsicfu.so | grep ifu_` に 4 関数が出る。
+- [x] 🧪 **テスト**: 手順 17 の `tests/test_native.py` が固定する（ここでは `just build-go` 成功を確認）。
+- [x] 🛠 **エラー時対処**: cgo が無効（`CGO_ENABLED=0`）なら `CGO_ENABLED=1` を justfile で明示する。
 
 ### 手順 15: Go 部分のコミットと push
-- [ ] 🖐 **操作**: `go/` をコミットし push する（メッセージ例 `feat(go): FFT, SIMD kernels, solver backends and C API`）。
-- [ ] 🔎 **確認**: `git log origin/main --oneline | head -3` に含まれる。
-- [ ] 🧪 **テスト**: push 前に `cd go && go test ./...` 成功を確認する。
-- [ ] 🛠 **エラー時対処**: テスト失敗時は push しない。
+- [x] 🖐 **操作**: `go/` をコミットし push する（メッセージ例 `feat(go): FFT, SIMD kernels, solver backends and C API`）。
+- [x] 🔎 **確認**: `git log origin/main --oneline | head -3` に含まれる。
+- [x] 🧪 **テスト**: push 前に `cd go && go test ./...` 成功を確認する。
+- [x] 🛠 **エラー時対処**: テスト失敗時は push しない。
 
 ### 手順 16: Python 参照実装（`reference.py`）
-- [ ] 🖐 **操作**: 先に `tests/test_reference.py`（`S ≥ max_c I`、平坦画像、勾配演算子の随伴性 `<∇x a, b> = <a, ∇xᵀ b>`、FFT 分母の固有値、パラメータ不正で `ValueError`、`sparsity` 3 種が動く）を書き、§2.1 どおりの NumPy 実装を書く。
-- [ ] 🔎 **確認**: 全テスト成功、収束履歴（εR, εS）を返す。
-- [ ] 🧪 **テスト**: `uv run pytest tests/test_reference.py -q` が実装前に失敗、実装後に成功。
-- [ ] 🛠 **エラー時対処**: 随伴性テストが失敗したら差分の向き（前進/後退）を揃える。
+- [x] 🖐 **操作**: 先に `tests/test_reference.py`（`S ≥ max_c I`、平坦画像、勾配演算子の随伴性 `<∇x a, b> = <a, ∇xᵀ b>`、FFT 分母の固有値、パラメータ不正で `ValueError`、`sparsity` 3 種が動く）を書き、§2.1 どおりの NumPy 実装を書く。
+- [x] 🔎 **確認**: 全テスト成功、収束履歴（εR, εS）を返す。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_reference.py -q` が実装前に失敗、実装後に成功。
+- [x] 🛠 **エラー時対処**: 随伴性テストが失敗したら差分の向き（前進/後退）を揃える。
 
 ### 手順 17: ctypes ラッパーと公開 API（`_native.py`, `api.py`）
-- [ ] 🖐 **操作**: 先に `tests/test_native.py`（ライブラリ読込、`available_backends()`、非対応/未知バックエンドで `BackendUnavailableError`、入力形状/値域の検証）と `tests/test_backend_parity.py`（全バックエンドが `numpy` と SC-2 の許容差で一致、3 画像）を書き、実装する。
-- [ ] 🔎 **確認**: 全テスト成功。
-- [ ] 🧪 **テスト**: `uv run pytest tests/test_native.py tests/test_backend_parity.py -q` が実装前に失敗、実装後に成功。
-- [ ] 🛠 **エラー時対処**: `.so` が見つからない場合は `ImportError` ではなく、ビルド方法（`just build-go`）を含む `NativeLibraryNotFoundError` を出す（fallback しない）。
+- [x] 🖐 **操作**: 先に `tests/test_native.py`（ライブラリ読込、`available_backends()`、非対応/未知バックエンドで `BackendUnavailableError`、入力形状/値域の検証）と `tests/test_backend_parity.py`（全バックエンドが `numpy` と SC-2 の許容差で一致、3 画像）を書き、実装する。
+- [x] 🔎 **確認**: 全テスト成功。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_native.py tests/test_backend_parity.py -q` が実装前に失敗、実装後に成功。
+- [x] 🛠 **エラー時対処**: `.so` が見つからない場合は `ImportError` ではなく、ビルド方法（`just build-go`）を含む `NativeLibraryNotFoundError` を出す（fallback しない）。
 
 ### 手順 18: 評価指標（`metrics.py`）
-- [ ] 🖐 **操作**: 先に `tests/test_metrics.py`（si-MSE のスケール不変性、完全一致で 0、LMSE の窓処理、WHDR が合成判定で既知値を返す）を書き、実装する。
-- [ ] 🔎 **確認**: 全テスト成功。
-- [ ] 🧪 **テスト**: `uv run pytest tests/test_metrics.py -q` 失敗→成功。
-- [ ] 🛠 **エラー時対処**: WHDR の定義（δ=0.10、判定 E/1/2、重みは confidence）は Bell et al. 2014 の定義を docstring に書いて固定する。
+- [x] 🖐 **操作**: 先に `tests/test_metrics.py`（si-MSE のスケール不変性、完全一致で 0、LMSE の窓処理、WHDR が合成判定で既知値を返す）を書き、実装する。
+- [x] 🔎 **確認**: 全テスト成功。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_metrics.py -q` 失敗→成功。
+- [x] 🛠 **エラー時対処**: WHDR の定義（δ=0.10、判定 E/1/2、重みは confidence）は Bell et al. 2014 の定義を docstring に書いて固定する。
 
 ### 手順 19: 合成シーンと白飛び生成（`synthetic.py`, `baselines.py`）
-- [ ] 🖐 **操作**: 先に `tests/test_synthetic.py`（同じ seed で同じ画像、`I = R×S`、R は区分定数、S は平滑、露出倍率とクリップ率が単調）を書き、§2.4 の生成器とベースラインを実装する。
-- [ ] 🔎 **確認**: 全テスト成功。
-- [ ] 🧪 **テスト**: `uv run pytest tests/test_synthetic.py -q` 失敗→成功。
-- [ ] 🛠 **エラー時対処**: 乱数は `numpy.random.default_rng(seed)` のみを使う（グローバル乱数を使わない）。
+- [x] 🖐 **操作**: 先に `tests/test_synthetic.py`（同じ seed で同じ画像、`I = R×S`、R は区分定数、S は平滑、露出倍率とクリップ率が単調）を書き、§2.4 の生成器とベースラインを実装する。
+- [x] 🔎 **確認**: 全テスト成功。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_synthetic.py -q` 失敗→成功。
+- [x] 🛠 **エラー時対処**: 乱数は `numpy.random.default_rng(seed)` のみを使う（グローバル乱数を使わない）。
 
 ### 手順 20: 自然画像（`images.py`, `data/SOURCES.md`）
-- [ ] 🖐 **操作**: 先に `tests/test_images.py`（全画像にライセンス・出典がある、読み込むと [0,1] の H×W×3）を書き、手順 5 で選んだ画像の読込関数と `data/SOURCES.md` を作る。
-- [ ] 🔎 **確認**: 全テスト成功。
-- [ ] 🧪 **テスト**: `uv run pytest tests/test_images.py -q` 失敗→成功。
-- [ ] 🛠 **エラー時対処**: 画像がネットワーク取得型だった場合は使わない（同梱画像に限定）。
+- [x] 🖐 **操作**: 先に `tests/test_images.py`（全画像にライセンス・出典がある、読み込むと [0,1] の H×W×3）を書き、手順 5 で選んだ画像の読込関数と `data/SOURCES.md` を作る。
+- [x] 🔎 **確認**: 全テスト成功。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_images.py -q` 失敗→成功。
+- [x] 🛠 **エラー時対処**: 画像がネットワーク取得型だった場合は使わない（同梱画像に限定）。
 
 ### 手順 21: 低照度強調（`enhance.py`）
-- [ ] 🖐 **操作**: 先に `tests/test_enhance.py`（出力の平均輝度が入力より上がる、`gamma=1` で恒等に近い）を書き、実装する。
-- [ ] 🔎 **確認**: 全テスト成功。
-- [ ] 🧪 **テスト**: `uv run pytest tests/test_enhance.py -q` 失敗→成功。
-- [ ] 🛠 **エラー時対処**: ゼロ除算は σ で防ぎ、その旨を docstring に書く。
+- [x] 🖐 **操作**: 先に `tests/test_enhance.py`（出力の平均輝度が入力より上がる、`gamma=1` では S が変わらないので出力が反射率 `I/S` になる。※当初『恒等に近い』と書いたのは誤りで、手順21で修正）を書き、実装する。
+- [x] 🔎 **確認**: 全テスト成功。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_enhance.py -q` 失敗→成功。
+- [x] 🛠 **エラー時対処**: ゼロ除算は σ で防ぎ、その旨を docstring に書く。
 
 ### 手順 22: データセット数枚取得スクリプト（`scripts/fetch_dataset_samples.py`）
-- [ ] 🖐 **操作**: 先に `tests/test_fetch_dataset.py`（ローカル `http.server` で配信した ZIP から HTTP Range で指定メンバーだけ取り出せる、ダウンロード量が ZIP 全体より小さい）を書き、CGIntrinsics（CC BY 4.0）の ZIP から数枚だけ取る実装を書く。実ホスト `www.cs.cornell.edu` は 2026-12-21 16:3x JST にプロキシの 403 を確認済みのため、このセッションでは再試行しない（利用者がホストを許可した後に `just fetch-dataset` で実行する）。
-- [ ] 🔎 **確認**: テスト成功。SC-7（データセット数枚の適用）は停止条件として作業記録に残し、最終報告で利用者に「`www.cs.cornell.edu` を許可するか」を尋ねる。
-- [ ] 🧪 **テスト**: `uv run pytest tests/test_fetch_dataset.py -q` 失敗→成功。
-- [ ] 🛠 **エラー時対処**: 403 は再試行しない（プロキシ方針）。
+- [x] 🖐 **操作**: 先に `tests/test_fetch_dataset.py`（ローカル `http.server` で配信した ZIP から HTTP Range で指定メンバーだけ取り出せる、ダウンロード量が ZIP 全体より小さい）を書き、CGIntrinsics（CC BY 4.0）の ZIP から数枚だけ取る実装を書く。実ホスト `www.cs.cornell.edu` は 2026-12-21 16:3x JST にプロキシの 403 を確認済みのため、このセッションでは再試行しない（利用者がホストを許可した後に `just fetch-dataset` で実行する）。
+- [x] 🔎 **確認**: テスト成功。SC-7（データセット数枚の適用）は停止条件として作業記録に残し、最終報告で利用者に「`www.cs.cornell.edu` を許可するか」を尋ねる。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_fetch_dataset.py -q` 失敗→成功。
+- [x] 🛠 **エラー時対処**: 403 は再試行しない（プロキシ方針）。
 
 ### 手順 23: Python 部分のコミットと push
 - [ ] 🖐 **操作**: `src/ tests/ scripts/ data/ pyproject.toml uv.lock` をコミットし push する。
@@ -509,4 +509,21 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 | 2026-12-21 | 16:37:52 JST | Claude Code | 手順4: データセットとライセンス確定（§2.5 の表。新規取得試行なし） | ✅ 確認元: research.cs.cornell.edu/cgintrinsics（CGIntrinsics CC BY 4.0, WebFetch 16:3x JST）、github.com/compphoto/MIDIntrinsics（CC BY-NC-SA 4.0）、cs.toronto.edu/~rgrosse/intrinsic（MIT, ライセンス明示なし）、arxiv 2306.15662（MAW, データのライセンス明示なし）。取得可否: opensurfaces.cs.cornell.edu / intrinsic.cs.cornell.edu は DNS 解決不可、www.cs.cornell.edu はプロキシ 403。判断は §2.5 の表のとおり |
 | 2026-12-21 | 16:38:07 JST | Claude Code | 手順5: 自然画像のライセンス確定（scikit-image 0.26.0 同梱画像の docstring を確認。data/README.txt にはライセンス記載なし→各関数 docstring が出典） | ✅ 4 枚選定（すべて wheel 同梱、ネット取得不要）: coffee.png 400×600（CC0, Rachel Michetti / Pikolo Espresso Bar）、chelsea.png 300×451（CC0, Stefan van der Walt）、astronaut.png 512×512（パブリックドメイン, NASA Great Images）、rocket.jpg 427×640（パブリックドメイン, SpaceX。空の明部が白飛び気味の実例）。画像はリポジトリに複製せず scikit-image から読み込む |
 | 2026-12-21 | 16:38:07 JST | Claude Code | 手順6: 設計の最終確認（§2.2–2.4 と手順7以降の対応） | ✅ 対応漏れなし（レビュー時に eval_synthetic.py と各テストファイルを §2.2 に追加済み）。フェーズ1完了 |
+| 2026-12-21 | 16:38:44 JST | Claude Code | 手順7: スケルトン作成（.gitignore, README.md, justfile, pyproject.toml, hatch_build.py, go/go.mod）と初回コミット・push | ✅ commit badc07e を origin/main へ push（git ls-remote 一致）。git check-ignore -v tmp/foo.txt → .gitignore:2:tmp/。作業書はこの時点の内容でコミット |
+| 2026-12-21 | 16:38:44 JST | Claude Code | フェーズ2開始 / 手順8開始: go/fft のテストを先に作成 | 対象: go/fft/fft_test.go → go/fft/fft.go |
+| 2026-12-21 | 16:40:31 JST | Claude Code | 手順8: go/fft（スカラー complex128 FFT, mixed radix 4/2/3/5/7 Stockham + Bluestein）。テスト go/fft/fft_test.go を先に作成 | ✅ 実装前: go test ./fft/ → build failed（undefined: NewPlan）。実装後: ok（27 長さで素朴 DFT と一致 ≤1e-10·n、逆変換往復、Bluestein 選択、n=0 で panic）。変更: go/fft/fft.go, go/fft/fft_test.go |
+| 2026-12-21 | 16:41:42 JST | Claude Code | 手順9: go/simd（複素バタフライ核 y_t=Σ_k c[t][k]·x_k を汎用 Go・AVX2+FMA・AVX-512F の 3 実装で）。テスト kernels_test.go を先に作成 | ✅ 実装前: build failed（undefined: ButterflyGeneric）。初回の asm は go vet が『frame pointer is clobbered』を検出→BP/PUSH を使わず虚部を『実部ポインタ＋差分』の添字アドレッシングにして解消。実装後: go vet OK、6 テスト PASS（r=1,2,3,4,5,7 × n=0..67 で float64 参照と ≤1e-5、r=1 の in-place、短いスライスで panic）。設計変更: 当初案の radix-2/4 専用核をやめ、全 radix と Bluestein のチャープ積を 1 つの核で表す（DRY）。go.mod の go 指令は x/sys v0.51.0 の要求で 1.26.0 に上がった（hatch_build.py と README の『Go ≥ 1.22』を手順14で 1.26 に直す）。変更: go/simd/{kernels.go,kernels_amd64.go,kernels_other.go,avx2_amd64.s,avx512_amd64.s,kernels_test.go}, go/go.mod, go/go.sum |
+| 2026-12-21 | 16:43:25 JST | Claude Code | 手順10: go/vfft（SoA バッチ Stockham + Bluestein、順・逆変換、レーン範囲単位の変換）と go/par（並列 for）。テスト vfft_test.go / par_test.go を先に作成 | ✅ 実装前: build failed（too many errors: NewPlan 等未定義）。実装後: go vet OK、全 PASS（16 長さ × 4 レーン数 × 順逆 × 4 カーネル（汎用 f64/f32, AVX2, AVX-512）で go/fft と一致。f64 ≤1e-12·n·log2n、f32 ≤2e-6·n·log2n。レーン範囲の分割変換が一括変換と一致。Bluestein 長 97→256, 427→1024）。変更: go/vfft/{vfft.go,vfft_test.go}, go/par/{par.go,par_test.go} |
+| 2026-12-21 | 16:43:54 JST | Claude Code | 手順11: vfft.Transpose（32×32 タイル、並列）と Filter2D（列FFT→転置→行FFT→実スペクトル乗算→逆変換）。テスト filter2d_test.go を先に作成 | ✅ 実装前: build failed（undefined: Transpose）。実装後: 全 PASS（64×64, 48×80, 97×61, 480×640 × workers 1/3 × 4 カーネルで complex128 直接計算と一致: f64 ≤1e-11, f32 ≤2e-5。転置 4 サイズ一致）。変更: go/vfft/{filter2d.go,filter2d_test.go} |
+| 2026-12-21 | 16:46:33 JST | Claude Code | 手順12: go/decomp（Params/Backend/ソルバ本体、go-naive と go-parallel 用 AoS フィルタ）。テスト decomp_test.go を先に作成。併せて vfft.Filter2D を『(a + b·L) x = f を解く』API に変更（R/S 更新で分母が反復ごとに変わるため） | ✅ 実装前: build failed。実装後: go vet OK、8 テスト PASS（論文既定値、パラメータ検証、入力検証、バックエンド名、S ≥ max_c I、平坦画像で定数出力、go-parallel(4) と go-naive の平均絶対差 ≤1e-12 かつ反復数一致、L0/L1/L2 が有限値）。決定性のため収束判定の総和は行ごとの部分和を行順に足す。変更: go/decomp/{params.go,backend.go,aosfilter.go,solver.go,decomp_test.go}, go/vfft/{filter2d.go,filter2d_test.go} |
+| 2026-12-21 | 16:47:51 JST | Claude Code | 手順13: SoA 系バックエンド（go-soa64/soa32/avx2/avx512）とテスト TestSoABackendsMatchNaive / TestUnavailableBackendIsAnError | ⚠️→✅ 逸脱の記録: SoA 系の実装は手順12で solver.go に同時に入ってしまい、テストは後追い（失敗→成功の順序を守れていない）。テスト追加後の初回実行で ❌ 失敗: float32 系が go-naive と大きく不一致（例 48×80 go-avx2 の mean|ΔR|=1.9e5）。原因: R 更新の右辺 f + c·d（c=λr·μ=λr·2ᵏ が巨大）を FFT が足し合わせるとき、d の総和（厳密には 0）の丸め誤差が c 倍され平均（DC 成分）が壊れる。✅ 解決: 厳密に等価な形 mean(R)=mean(f)、R−mean = F⁻¹[F(f/c + d)/(1/c + L)]（DC 項は 0）に変更（vfft.Filter2D.Apply と aosFilter.solve に zeroDC 引数を追加、テスト TestFilter2DZeroDC 追加）。再実行: vfft・decomp 全 PASS（soa64 ≤1e-9、f32 系 ≤2e-3）。97×61 のテスト画像で 33 反復で収束（全バックエンド同じ反復数）。この式変形は docs/algorithm.md と参照実装にも反映する |
+| 2026-12-21 | 16:48:20 JST | Claude Code | 手順14: go/capi（ifu_version / ifu_backend_available / ifu_decompose / ifu_last_error を //export）と just build-go。hatch_build.py の Go 要件表記を 1.26 に修正 | ✅ go vet OK。just build-go → src/intrinsic_fu/_lib/libintrinsicfu.so（2.7 MB、.h も生成）。nm -D に ifu_ 4 関数。変更: go/capi/{main.go,errors.go}, hatch_build.py |
+| 2026-12-21 | 16:48:25 JST | Claude Code | 手順15: go/ と hatch_build.py をコミット・push（push 前に cd go && go test ./... 全 ok） | ✅ commit 822fe19 を push（badc07e..822fe19）。git ls-remote origin main と HEAD が一致（clone 時に空リポジトリだったため origin/main の追跡参照名が無く、確認は ls-remote で行った） |
+| 2026-12-21 | 16:50:29 JST | Claude Code | 手順16: Python 参照実装 src/intrinsic_fu/reference.py（＋ _params.py, errors.py）。テスト tests/test_reference.py, tests/conftest.py を先に作成 | ✅ 実装前: uv run pytest → ModuleNotFoundError（intrinsic_fu なし）。uv sync 後、パッケージ配置後に editable 再インストール（uv sync --reinstall-package intrinsic-fu、hatch フックが Go をビルド）。実装後: 18 passed（論文既定値、不正パラメータ 8 種で ValueError、∇ の随伴性、L が勾配エネルギーを対角化、S ≥ max_c I、平坦画像、λr=0・1 反復で R=I/(1+σ)、収束、L0/L1/L2 有限）。R 更新は Go と同じ厳密等価形（mean 分離・DC 除去）で記述、rfft2 を使用 |
+| 2026-12-21 | 16:51:06 JST | Claude Code | 手順17: ctypes ラッパー _native.py と公開 API api.py（decompose, available_backends, BACKENDS, auto の選択規則）。テスト tests/test_native.py, tests/test_backend_parity.py | ⚠️→✅ 逸脱の記録: _native.py/api.py は手順16で参照実装と一緒に書いたため、本手順のテストは後追い（失敗→成功を観測していない）。実行結果: 20 passed（ライブラリ版数、利用可能バックエンド、未知/利用不可バックエンドで BackendUnavailableError（fallback しない）、auto が選択名を返す、不正画像 6 種で ValueError、uint8 の換算、Go 側の不正パラメータが NativeError、結果フィールド）。一致度の実測（48×80, seed 13, tmp/parity.py）: go-naive/parallel/soa64 は mean|ΔR| 1.2e-14・|ΔS| 9.5e-15、go-soa32 3.2e-6/9.7e-7、go-avx2 6.8e-7/3.5e-7、go-avx512 1.1e-6/4.8e-7、反復数は全て 36 で NumPy と一致 |
+| 2026-12-21 | 16:51:44 JST | Claude Code | 手順18: 評価指標 metrics.py（si_mse, lmse, whdr）。テスト tests/test_metrics.py を先に作成 | ✅ 実装前: collection error（metrics なし）。実装後: 7 passed（スケール不変性、定数推定の既知値 0.25、マスク、局所スケール不変、正規化、WHDR の重み付き不一致 2/3.5・等価閾値 3/3.5、不透明でない点の除外）。si_mse は全チャンネル共通の単一スケール α（白色光下の R×S の曖昧性に合わせる）と docstring に明記 |
+| 2026-12-21 | 16:52:22 JST | Claude Code | 手順19: synthetic.py（正解付き合成シーン 2 種、評価用 12 シーン、露出オーバー＋クリップ、鏡面ハイライト）と baselines.py（B1/B2）。テスト tests/test_synthetic.py を先に作成 | ✅ 実装前: collection error。初回: 7 passed / 1 failed（ハイライトのクリップ率が seed 2 で 0.52 > 0.5、shininess 40 だと範囲が広すぎる）→ shininess を 300 にして局所的なハイライトにし 8 passed。§2.4 修正: B1 は I ≤ S を満たすよう『S = 画像の最大値（定数）』に変更（S = s̄ だと I > 0.5 の画素で制約違反）、ハイライト版の白飛び評価を追加 |
+| 2026-12-21 | 16:52:49 JST | Claude Code | 手順20: images.py（scikit-image 同梱の CC0/PD 画像 4 枚の読込とライセンス情報）と data/SOURCES.md。テスト tests/test_images.py を先に作成 | ✅ 実装前: collection error。実装後: 7 passed（全画像に CC0-1.0 / Public domain と作者・出典、[0,1] の float64 H×W×3、寸法一致、未知名で KeyError、SOURCES.md に全画像）。画像はリポジトリへ複製せず scikit-image から読む |
+| 2026-12-21 | 16:53:00 JST | Claude Code | 手順21: enhance.py（低照度強調 I / S^(1/γ), γ=2.2）。テスト tests/test_enhance.py を先に作成 | ✅ 実装前: collection error。初回 1 failed: テストの期待値『gamma=1 で恒等』が誤り（gamma=1 では S が変わらず出力は I/S）。作業書の手順21の記述とテストを『gamma=1 で反射率 I/S』に修正し 2 passed（暗い画像の平均が 1.5 倍以上に上がる、gamma=1 で I/S） |
+| 2026-12-21 | 16:54:15 JST | Claude Code | 手順22: scripts/fetch_dataset_samples.py（HTTP Range でリモート ZIP の中央ディレクトリと選んだメンバーだけ取得、ZIP64・stored/deflate 対応、CC BY 4.0 の帰属表示 ATTRIBUTION.txt を出力）と just fetch-dataset。テスト tests/test_fetch_dataset.py を先に作成 | ✅ 実装前: collection error。途中の失敗 2 件: (1) テスト側で spec から読んだモジュールを sys.modules に登録しておらず dataclass が失敗→登録して解消、(2) 中央ディレクトリの struct 書式の誤り（先頭スキップ 10→6 バイト）→修正、(3) テスト用 ZIP の作り方の誤り（書き込み後に compress_type を書き換えて中身と不一致）→ZipInfo に事前設定。最終: 3 passed（メンバー一覧が zipfile と一致、正規表現で 8 件だけ取り出し内容一致、転送量 < ZIP 全体の 1/2、一致なしで ValueError）。実ホスト www.cs.cornell.edu は 16:3x JST にプロキシ 403 確認済みのため再試行せず。SC-7 / DoD 観点9 は停止条件（利用者にホスト許可の判断を求める） |
 | | | | | |
