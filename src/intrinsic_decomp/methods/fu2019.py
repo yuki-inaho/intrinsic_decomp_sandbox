@@ -1,13 +1,59 @@
-"""NumPy reference implementation of the solver (float64), written to follow the paper's
-equations one to one. It is the ``"numpy"`` backend and the oracle the Go backends are
-tested against. See docs/algorithm.md for the equations and their reading.
+"""Fu, Zhang and Xiao, "Towards High-Quality Intrinsic Images in the Wild" (ICME 2019).
+
+An RGB image I is split into RGB reflectance R and grey shading S (I = R × S, I ≤ S) with an
+L0 reflectance-gradient sparsity prior, a smooth-shading prior and an absolute-scale prior,
+solved by ADMM with FFT sub-problems (paper Eqs. 2-14). The NumPy code below follows the
+equations one to one and is the ``"numpy"`` backend; the Go package go/methods/fu2019 has
+six faster backends (goroutines, SoA batched FFT, float32, AVX2/FMA, AVX-512).
+See docs/algorithm.md for the equations and how ambiguous points are read.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import ClassVar
+
 import numpy as np
 
-from ._params import Params
+from ..core import Method, ParamsBase, RawResult
+from ..ops import rel_change
+
+SPARSITY_CODES = {"l0": 0, "l1": 1, "l2": 2}
+
+
+@dataclass(frozen=True)
+class Fu2019Params(ParamsBase):
+    """Parameters of the decomposition. Defaults are the paper's values (§3.4).
+
+    ``max_iter`` is a safety cap that the paper does not have; when it is reached the
+    result reports ``converged=False``. ``sparsity`` selects the reflectance-gradient
+    penalty: ``"l0"`` (the paper's method), or ``"l1"`` / ``"l2"`` for the paper's
+    ablation (Table 1).
+    """
+
+    lambda_r: float = 0.001
+    lambda_s: float = 0.01
+    lambda_a: float = 0.06
+    s_bar: float = 0.5
+    mu0: float = 1.0
+    mu_factor: float = 2.0
+    eps_r: float = 1e-3
+    eps_s: float = 1e-3
+    sigma: float = 1e-4
+    max_iter: int = 100
+    sparsity: str = "l0"
+
+    def validate(self) -> Fu2019Params:
+        self._nonneg("lambda_r", "lambda_s", "lambda_a", "s_bar", "eps_r", "eps_s")
+        self._positive("mu0", "sigma")
+        self._require(self.mu_factor >= 1, f"mu_factor must be >= 1, got {self.mu_factor}")
+        self._int_at_least("max_iter", 1)
+        self._require(
+            self.sparsity in SPARSITY_CODES,
+            f"sparsity must be one of {sorted(SPARSITY_CODES)}, got {self.sparsity!r}",
+        )
+        return self
+
 
 # --- periodic forward differences and their adjoints -------------------------------
 
@@ -71,14 +117,7 @@ def _g_step(y_x: np.ndarray, y_y: np.ndarray, mu: float, sparsity: str) -> tuple
     return shrink * y_x, shrink * y_y
 
 
-def _rel_change(new: np.ndarray, old: np.ndarray) -> float:
-    """||new - old|| / ||old|| (or ||new - old|| when old is all zero, as in the Go core)."""
-    den = float(np.linalg.norm(old))
-    num = float(np.linalg.norm(new - old))
-    return num / den if den > 0 else num
-
-
-def decompose_reference(image: np.ndarray, params: Params) -> tuple[np.ndarray, np.ndarray, dict]:
+def decompose_reference(image: np.ndarray, params: Fu2019Params) -> tuple[np.ndarray, np.ndarray, dict]:
     """Decompose an H×W×3 float image in [0, 1] into reflectance R (H×W×3) and shading S (H×W).
 
     Returns ``(R, S, info)`` with ``info = {iterations, converged, eps_r, eps_s}``.
@@ -125,8 +164,8 @@ def decompose_reference(image: np.ndarray, params: Params) -> tuple[np.ndarray, 
         s = _screened_solve(rhs, 1.0 + p.lambda_a, p.lambda_s, lap, zero_dc=False)
         s = np.maximum(s, max_i)
 
-        eps_r = _rel_change(r, r_old)
-        eps_s = _rel_change(s, s_old)
+        eps_r = rel_change(r, r_old)
+        eps_s = rel_change(s, s_old)
         eps_r_hist.append(eps_r)
         eps_s_hist.append(eps_s)
         if eps_r <= p.eps_r and eps_s <= p.eps_s:
@@ -139,3 +178,27 @@ def decompose_reference(image: np.ndarray, params: Params) -> tuple[np.ndarray, 
         "eps_s": np.array(eps_s_hist),
     }
     return r, s, info
+
+
+class Fu2019(Method):
+    name: ClassVar[str] = "fu2019"
+    params_type: ClassVar[type] = Fu2019Params
+    history_names: ClassVar[tuple[str, ...]] = ("eps_r", "eps_s")
+    auto_order: ClassVar[tuple[str, ...]] = ("go-avx512", "go-avx2", "go-soa32")
+    summary: ClassVar[str] = (
+        "Fu et al. ICME 2019: L0 reflectance sparsity + ADMM/FFT, grey shading with I <= S"
+    )
+
+    def reference(self, image: np.ndarray, params: Fu2019Params) -> RawResult:
+        r, s, info = decompose_reference(image, params)
+        return RawResult(
+            r, s, info["iterations"], info["converged"], {"eps_r": info["eps_r"], "eps_s": info["eps_s"]}
+        )
+
+    def native_params(self, p: Fu2019Params) -> list[float]:
+        # Order of go/methods/fu2019/method.go
+        return [p.lambda_r, p.lambda_s, p.lambda_a, p.s_bar, p.mu0, p.mu_factor, p.eps_r, p.eps_s, p.sigma,
+                float(p.max_iter), float(SPARSITY_CODES[p.sparsity])]  # fmt: skip
+
+    def max_history(self, p: Fu2019Params) -> int:
+        return int(p.max_iter)

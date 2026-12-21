@@ -39,7 +39,7 @@ def scores(gt_r: np.ndarray, gt_s: np.ndarray, r: np.ndarray, s: np.ndarray) -> 
 
 
 def run_ours(img: np.ndarray, backend: str, **overrides) -> tuple[np.ndarray, np.ndarray, dict]:
-    res = ifu.decompose(img, ifu.Params(**overrides), backend=backend)
+    res = ifu.decompose(img, params=ifu.Fu2019Params(**overrides), backend=backend)
     return res.reflectance, res.shading, {"iterations": res.iterations, "converged": res.converged}
 
 
@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
             "scenes": args.scenes,
             "size": list(size),
             "backend": args.backend,
-            "params": ifu.Params().as_dict(),
+            "params": ifu.Fu2019Params().as_dict(),
             "exposures": list(synthetic.EXPOSURES),
             "highlight_strength": 1.0,
             "metrics": "si-MSE (one global scale), LMSE window 20 step 10",

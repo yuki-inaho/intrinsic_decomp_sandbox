@@ -3,8 +3,8 @@ package fu2019
 import (
 	"fmt"
 	"math"
-	"runtime"
 
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/method"
 	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/par"
 	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/simd"
 	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/vfft"
@@ -59,20 +59,10 @@ func Decompose(img []float64, h, w int, p Params, b Backend, workers int) (*Resu
 	if err := b.Available(); err != nil {
 		return nil, err
 	}
-	if h < 2 || w < 2 {
-		return nil, fmt.Errorf("fu2019: image must be at least 2x2, got %dx%d", h, w)
+	if err := method.ValidateImage(img, h, w); err != nil {
+		return nil, err
 	}
-	if len(img) != h*w*3 {
-		return nil, fmt.Errorf("fu2019: image has %d values, want H*W*3 = %d", len(img), h*w*3)
-	}
-	for i, v := range img {
-		if !(v >= 0 && v <= 1) {
-			return nil, fmt.Errorf("fu2019: image value %g at index %d is outside [0, 1]", v, i)
-		}
-	}
-	if workers <= 0 {
-		workers = runtime.NumCPU()
-	}
+	workers = method.Workers(workers)
 	if b == Naive {
 		workers = 1
 	}

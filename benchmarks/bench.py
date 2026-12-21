@@ -75,12 +75,12 @@ def machine_info() -> dict:
 
 def time_backend(img, params, backend, workers, warmup, repeats) -> dict:
     for _ in range(warmup):
-        ifu.decompose(img, params, backend=backend, workers=workers)
+        ifu.decompose(img, params=params, backend=backend, workers=workers)
     times = []
     res = None
     for _ in range(repeats):
         t0 = time.perf_counter()
-        res = ifu.decompose(img, params, backend=backend, workers=workers)
+        res = ifu.decompose(img, params=params, backend=backend, workers=workers)
         times.append(time.perf_counter() - t0)
     return {
         "backend": backend,
@@ -164,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     img = synthetic.make_scene(0, "patches", size=(args.height, args.width)).image
-    params = ifu.Params(max_iter=args.iters, eps_r=0.0, eps_s=0.0)
+    params = ifu.Fu2019Params(max_iter=args.iters, eps_r=0.0, eps_s=0.0)
     backends = ifu.available_backends()
     results = []
     for b in backends:

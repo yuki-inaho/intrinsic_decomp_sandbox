@@ -236,28 +236,28 @@ src/intrinsic_decomp/
 - [x] 🛠 **エラー時対処**: import の取りこぼしは `go build ./...` のエラー行から直す。
 
 ### 手順 8: Go `method` パッケージ（インターフェース・レジストリ・共通検証）
-- [ ] 🖐 **操作**: `go/method/method.go` に `Method` インターフェース（Name, NumParams, HistoryNames, Backends, Available, Decompose）、`Result`、`Register/Lookup/Names`、`ValidateImage` を作り、`method_test.go` を先に書く。
-- [ ] 🔎 **確認**: 重複登録・未知の名前・不正な画像（大きさ、値域、NaN）がエラーになる。
-- [ ] 🧪 **テスト**: `go test ./method` が最初は失敗（未実装）→実装後に成功。
-- [ ] 🛠 **エラー時対処**: 登録の初期化順の問題は、レジストリを `capi` の明示呼び出し（`init` を使わない `RegisterAll`）にして避ける。
+- [x] 🖐 **操作**: `go/method/method.go` に `Method` インターフェース（Name, NumParams, HistoryNames, Backends, Available, Decompose）、`Result`、`Register/Lookup/Names`、`ValidateImage` を作り、`method_test.go` を先に書く。
+- [x] 🔎 **確認**: 重複登録・未知の名前・不正な画像（大きさ、値域、NaN）がエラーになる。
+- [x] 🧪 **テスト**: `go test ./method` が最初は失敗（未実装）→実装後に成功。
+- [x] 🛠 **エラー時対処**: 登録の初期化順の問題は、レジストリを `capi` の明示呼び出し（`init` を使わない `RegisterAll`）にして避ける。
 
 ### 手順 9: Fu の Method アダプタと汎用 C API
-- [ ] 🖐 **操作**: `go/methods/fu2019/method.go` でパラメータ配列（11 個: 9 実数＋max_iter＋sparsity）を `Params` に写すアダプタを作り、`capi/main.go` を §2.1 の汎用 C API に置き換える。
-- [ ] 🔎 **確認**: `idc_method_info("fu2019")` が 11 個・履歴 2 列を返す。
-- [ ] 🧪 **テスト**: `go test ./methods/fu2019` に `TestMethodAdapterMatchesDecompose`（アダプタ経由と直接呼び出しの結果が完全一致）を先に追加し、失敗→成功。
-- [ ] 🛠 **エラー時対処**: パラメータ配列の長さ違いは明示エラーにする（暗黙の既定値で埋めない）。
+- [x] 🖐 **操作**: `go/methods/fu2019/method.go` でパラメータ配列（11 個: 9 実数＋max_iter＋sparsity）を `Params` に写すアダプタを作り、`capi/main.go` を §2.1 の汎用 C API に置き換える。
+- [x] 🔎 **確認**: `idc_method_info("fu2019")` が 11 個・履歴 2 列を返す。
+- [x] 🧪 **テスト**: `go test ./methods/fu2019` に `TestMethodAdapterMatchesDecompose`（アダプタ経由と直接呼び出しの結果が完全一致）を先に追加し、失敗→成功。
+- [x] 🛠 **エラー時対処**: パラメータ配列の長さ違いは明示エラーにする（暗黙の既定値で埋めない）。
 
 ### 手順 10: Python の core・registry・汎用 `_native`・`api` と Fu モジュール
-- [ ] 🖐 **操作**: `core.py`（Decomposition, Method 抽象, as_float_image）、`registry.py`、`methods/fu2019.py`（旧 `_params.py`＋`reference.py`）、汎用 `_native.py`、`api.decompose(image, method=, backend=, params=, workers=)` を作る。旧モジュールは削除し、テストを新 API に合わせて書き換える。
-- [ ] 🔎 **確認**: `decompose(img)` の既定が Fu（auto バックエンド）で前回と同じ結果。
-- [ ] 🧪 **テスト**: 新規 `tests/test_api.py`（未知の手法・未知のバックエンド・パラメータ型違いが例外、`method_names()` が 3 手法を返すのは手順 16 後なのでここでは fu2019 のみ）を先に書いて失敗→成功。既存テストは全成功、`tests/test_backend_parity.py` の一致度が手順 1 と同じ。
-- [ ] 🛠 **エラー時対処**: 結果フィールド名の変更（`eps_r` → `history["eps_r"]`）で落ちるテスト・ノートブックは新しい名前に直す。
+- [x] 🖐 **操作**: `core.py`（Decomposition, Method 抽象, as_float_image）、`registry.py`、`methods/fu2019.py`（旧 `_params.py`＋`reference.py`）、汎用 `_native.py`、`api.decompose(image, method=, backend=, params=, workers=)` を作る。旧モジュールは削除し、テストを新 API に合わせて書き換える。
+- [x] 🔎 **確認**: `decompose(img)` の既定が Fu（auto バックエンド）で前回と同じ結果。
+- [x] 🧪 **テスト**: 新規 `tests/test_api.py`（未知の手法・未知のバックエンド・パラメータ型違いが例外、`method_names()` が 3 手法を返すのは手順 16 後なのでここでは fu2019 のみ）を先に書いて失敗→成功。既存テストは全成功、`tests/test_backend_parity.py` の一致度が手順 1 と同じ。
+- [x] 🛠 **エラー時対処**: 結果フィールド名の変更（`eps_r` → `history["eps_r"]`）で落ちるテスト・ノートブックは新しい名前に直す。
 
 ### 手順 11: 共通数値部品（Go `imgops`、Python `ops.py`）
-- [ ] 🖐 **操作**: Neumann 前進差分と随伴、3×3 箱平均・最大（端は複製）、`WeightedLaplacian`（A x = a⊙x + Σ D_dᵀ(w_d⊙D_d x)）、並列 PCG、`ValueChannel`（V = max_c）を Go と NumPy で同じ式で書く。
-- [ ] 🔎 **確認**: Go と NumPy の各関数が同じ入力で一致（≤ 1e-12）。
-- [ ] 🧪 **テスト**: `go test ./imgops`（随伴性 <Dx, y> = <x, Dᵀy>、PCG と密行列ソルバの一致、並列と直列の一致）、`tests/test_ops.py`（同内容の NumPy 版）を先に書いて失敗→成功。
-- [ ] 🛠 **エラー時対処**: PCG の並列内積は分割ごとの部分和を固定順に足して決定的にする。
+- [x] 🖐 **操作**: Neumann 前進差分と随伴、3×3 箱平均・最大（端は複製）、`WeightedLaplacian`（A x = a⊙x + Σ D_dᵀ(w_d⊙D_d x)）、並列 PCG、`ValueChannel`（V = max_c）を Go と NumPy で同じ式で書く。
+- [x] 🔎 **確認**: Go と NumPy の各関数が同じ入力で一致（≤ 1e-12）。
+- [x] 🧪 **テスト**: `go test ./imgops`（随伴性 <Dx, y> = <x, Dᵀy>、PCG と密行列ソルバの一致、並列と直列の一致）、`tests/test_ops.py`（同内容の NumPy 版）を先に書いて失敗→成功。
+- [x] 🛠 **エラー時対処**: PCG の並列内積は分割ごとの部分和を固定順に足して決定的にする。
 
 ### 手順 12: 再設計のコミットと push
 - [ ] 🖐 **操作**: `just test && just lint` の後、目的別に 2 コミット程度（改名、インターフェース化）に分けて push。
@@ -452,6 +452,10 @@ just notebook && just pdf    # ノートブック実行と PDF
 | 2026-12-21 | 19:24:03 JST | Claude Code | フェーズ1完了・フェーズ2開始 | - |
 | 2026-12-21 | 19:24:30 JST | Claude Code | 手順6: Python パッケージ改名（git mv src/intrinsic_fu→src/intrinsic_decomp、pyproject/hatch_build/justfile/.gitignore/tests/scripts/benchmarks/notebook 生成器/docs の置換、.venv 作り直し） | ✅ uv sync で libintrinsicdecomp.so を生成、pytest 76 passed。残る intrinsic_fu はノートブック名 intrinsic_fu_demo（手順 22 で改名）と実行済み .ipynb の出力のみ |
 | 2026-12-21 | 19:24:50 JST | Claude Code | 手順7: Go モジュール改名（go.mod と全 import）、git mv go/decomp→go/methods/fu2019（package fu2019）、C API 接頭辞 ifu_→idc_（Go と Python） | ✅ go vet / go build 成功、just test: Go 全 ok・pytest 76 passed。go/src/tests に旧モジュールパス・ifu_ なし |
+| 2026-12-21 | 19:25:31 JST | Claude Code | 手順8: go/method（Method インターフェース、Registry、History、Result、CheckBackend、ValidateImage、ValidateParams、IntParam、Workers）を method_test.go 先行で作成 | ✅ 先に go test ./method が undefined で失敗→実装後 ok、go vet ok。レジストリは init を使わず値として持ち、capi が明示的に登録する |
+| 2026-12-21 | 19:26:46 JST | Claude Code | 手順9: fu2019.Method アダプタ（params 11 個、ParamsVector）と method_test.go（先に undefined で失敗→成功）、汎用 C API（idc_method_names/method_info/backends/history_names/backend_available/decompose、registry.go に登録 1 行）。fu2019 の画像検証を method.ValidateImage に置換（DRY） | ✅ go test ./... ok、go vet ok。idc_method_info(fu2019)=11 params・2 列、未知の手法はエラー文に既知の名前を列挙 |
+| 2026-12-21 | 19:29:07 JST | Claude Code | 手順10: Python core.py（RawResult, Decomposition, ParamsBase, Method 抽象, as_float_image）、registry.py、errors.py（UnknownMethodError 追加）、汎用 _native.py、api.py（decompose(image, method, *, params, backend, workers)、backends/available_backends）、methods/fu2019.py（旧 _params.py＋reference.py を統合、Fu2019Params）、methods/__init__.py（登録 1 行）。tests: test_reference→test_fu2019、test_native 書き換え、test_api 新規。benchmarks の呼び出しを新 API に | ✅ pytest 84 passed、ruff 通過。一致度は手順 1 と同一（naive 1.16e-14 … avx512 6.54e-7、36 反復）。TDD 順序の逸脱: test_api.py は実装の後に書いた（記録として残す）。結果のフィールドは eps_r/eps_s → history[name] に変更 |
+| 2026-12-21 | 19:30:53 JST | Claude Code | 手順11: 共通数値部品 go/imgops（DX/DY/DXT/DYT、Box3/Max3、ValueChannel、WeightedLaplacian.Apply/Diagonal（融合ステンシル）、並列 PCG（行ごとの部分和で決定的））と src/intrinsic_decomp/ops.py（同じ式・同じ停止則）。テストを先に書いて undefined/収集エラーで失敗→成功。Fu の _rel_change を ops.rel_change に統合（DRY） | ✅ go test ./imgops ok（随伴性、境界、対称性と対角、PCG と密行列ソルバ ≤1e-9、1/4 ワーカーで反復数と解がビット一致、b=0）、tests/test_ops.py 7 passed、全 pytest 91 passed。Go と NumPy は同じ入力・同じ期待値（box3 角 24/9 など）で検証 |
 | | | | | |
 
 ---

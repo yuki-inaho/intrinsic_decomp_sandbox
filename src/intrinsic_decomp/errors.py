@@ -1,4 +1,4 @@
-"""Exceptions of intrinsic_decomp. There is no silent fallback between backends."""
+"""Exceptions of intrinsic_decomp. There is no silent fallback between methods or backends."""
 
 
 class IntrinsicDecompError(Exception):
@@ -7,6 +7,10 @@ class IntrinsicDecompError(Exception):
 
 class NativeLibraryNotFoundError(IntrinsicDecompError, ImportError):
     """The Go shared library has not been built."""
+
+
+class UnknownMethodError(IntrinsicDecompError, ValueError):
+    """No method is registered under the requested name."""
 
 
 class BackendUnavailableError(IntrinsicDecompError, RuntimeError):

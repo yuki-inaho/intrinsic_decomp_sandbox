@@ -1,6 +1,7 @@
 // Command capi is built with -buildmode=c-shared into libintrinsicdecomp.so, the C ABI
-// that the Python package loads with ctypes. All functions return 0 on success and
-// -1 on error; idc_last_error then describes the error.
+// that the Python package loads with ctypes. It knows methods only through the
+// method.Method interface (see registry.go). Functions returning int return 0 on
+// success and -1 on error; idc_last_error then describes the error.
 package main
 
 /*
@@ -9,23 +10,36 @@ package main
 import "C"
 
 import (
+	"strings"
 	"sync"
 	"unsafe"
 
-	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/methods/fu2019"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/method"
 )
 
-// Version of the C ABI and of the solver.
-const Version = "0.1.0"
-
-// NumParams is the length of the params array of idc_decompose.
-const NumParams = 9
+// Version of the C ABI.
+const Version = "0.2.0"
 
 var (
+	registry = newRegistry()
+
 	errMu   sync.Mutex
 	lastErr *C.char
-	version = C.CString(Version)
+
+	strMu    sync.Mutex
+	cstrings = map[string]*C.char{} // interned C strings returned to the caller (never freed)
 )
+
+func cstr(s string) *C.char {
+	strMu.Lock()
+	defer strMu.Unlock()
+	if p, ok := cstrings[s]; ok {
+		return p
+	}
+	p := C.CString(s)
+	cstrings[s] = p
+	return p
+}
 
 func setError(err error) C.int {
 	errMu.Lock()
@@ -37,8 +51,10 @@ func setError(err error) C.int {
 	return -1
 }
 
+func lookup(name *C.char) (method.Method, error) { return registry.Lookup(C.GoString(name)) }
+
 //export idc_version
-func idc_version() *C.char { return version }
+func idc_version() *C.char { return cstr(Version) }
 
 //export idc_last_error
 func idc_last_error() *C.char {
@@ -47,52 +63,102 @@ func idc_last_error() *C.char {
 	return lastErr
 }
 
-//export idc_backend_available
-func idc_backend_available(name *C.char) C.int {
-	b, err := fu2019.ParseBackend(C.GoString(name))
+// idc_method_names returns the registered methods, comma-separated.
+//
+//export idc_method_names
+func idc_method_names() *C.char { return cstr(strings.Join(registry.Names(), ",")) }
+
+// idc_method_info writes the params-vector length and the number of history columns.
+//
+//export idc_method_info
+func idc_method_info(name *C.char, nParams, nHist *C.int) C.int {
+	m, err := lookup(name)
 	if err != nil {
 		return setError(err)
 	}
-	if err := b.Available(); err != nil {
+	*nParams, *nHist = C.int(m.NumParams()), C.int(len(m.HistoryNames()))
+	return 0
+}
+
+// idc_backends returns the method's backends, comma-separated (NULL on error).
+//
+//export idc_backends
+func idc_backends(name *C.char) *C.char {
+	m, err := lookup(name)
+	if err != nil {
+		setError(err)
+		return nil
+	}
+	return cstr(strings.Join(m.Backends(), ","))
+}
+
+// idc_history_names returns the names of the history columns, comma-separated (NULL on error).
+//
+//export idc_history_names
+func idc_history_names(name *C.char) *C.char {
+	m, err := lookup(name)
+	if err != nil {
+		setError(err)
+		return nil
+	}
+	return cstr(strings.Join(m.HistoryNames(), ","))
+}
+
+//export idc_backend_available
+func idc_backend_available(name, backend *C.char) C.int {
+	m, err := lookup(name)
+	if err != nil {
+		return setError(err)
+	}
+	if err := method.CheckBackend(m, C.GoString(backend)); err != nil {
+		return setError(err)
+	}
+	if err := m.Available(C.GoString(backend)); err != nil {
 		return setError(err)
 	}
 	return 0
 }
 
-// idc_decompose runs the solver.
+// idc_decompose runs a method.
 //
 //	img       H*W*3 doubles, interleaved RGB, values in [0, 1]
-//	params    9 doubles: lambda_r, lambda_s, lambda_a, s_bar, mu0, mu_factor, eps_r, eps_s, sigma
-//	max_iter  iteration cap; eps_r_out / eps_s_out must hold max_iter doubles
-//	sparsity  0 = L0, 1 = L1, 2 = L2
-//	backend   backend name, e.g. "go-avx2"
-//	workers   goroutines (<= 0: number of CPUs)
-//	r_out     H*W*3 doubles, s_out H*W doubles
+//	params    nparams doubles in the method's documented order
+//	r_out     H*W*3 doubles; s_out H*W doubles
+//	hist_out  nhist*hist_cap doubles, column c at hist_out[c*hist_cap:]; rows beyond
+//	          hist_cap are dropped (info_out[0] still reports every iteration)
 //	info_out  3 ints: iterations, converged (0/1), workers used
 //
 //export idc_decompose
-func idc_decompose(img *C.double, h, w C.int, params *C.double, maxIter, sparsity C.int, backend *C.char, workers C.int,
-	rOut, sOut, epsROut, epsSOut *C.double, infoOut *C.int) C.int {
-	b, err := fu2019.ParseBackend(C.GoString(backend))
+func idc_decompose(name, backend *C.char, workers C.int, img *C.double, h, w C.int, params *C.double, nparams C.int,
+	rOut, sOut, histOut *C.double, histCap C.int, infoOut *C.int) C.int {
+	m, err := lookup(name)
 	if err != nil {
 		return setError(err)
 	}
-	if h < 2 || w < 2 || maxIter < 1 {
-		return setError(errorf("invalid size %dx%d or max_iter %d", int(h), int(w), int(maxIter)))
+	if h < 2 || w < 2 || nparams < 0 || histCap < 0 {
+		return setError(errorf("invalid size %dx%d, nparams %d or hist_cap %d", int(h), int(w), int(nparams), int(histCap)))
 	}
 	n := int(h) * int(w)
-	pv := unsafe.Slice((*float64)(unsafe.Pointer(params)), NumParams)
-	p := fu2019.Params{LambdaR: pv[0], LambdaS: pv[1], LambdaA: pv[2], SBar: pv[3], Mu0: pv[4], MuFactor: pv[5],
-		EpsR: pv[6], EpsS: pv[7], Sigma: pv[8], MaxIter: int(maxIter), Sparsity: fu2019.Sparsity(sparsity)}
 	in := unsafe.Slice((*float64)(unsafe.Pointer(img)), 3*n)
-	res, err := fu2019.Decompose(in, int(h), int(w), p, b, int(workers))
+	var pv []float64
+	if nparams > 0 {
+		pv = unsafe.Slice((*float64)(unsafe.Pointer(params)), int(nparams))
+	}
+	if err := method.CheckBackend(m, C.GoString(backend)); err != nil {
+		return setError(err)
+	}
+	res, err := m.Decompose(in, int(h), int(w), pv, C.GoString(backend), int(workers))
 	if err != nil {
 		return setError(err)
 	}
 	copy(unsafe.Slice((*float64)(unsafe.Pointer(rOut)), 3*n), res.R)
 	copy(unsafe.Slice((*float64)(unsafe.Pointer(sOut)), n), res.S)
-	copy(unsafe.Slice((*float64)(unsafe.Pointer(epsROut)), int(maxIter)), res.EpsR)
-	copy(unsafe.Slice((*float64)(unsafe.Pointer(epsSOut)), int(maxIter)), res.EpsS)
+	if histCap > 0 && len(res.History.Cols) > 0 {
+		hist := unsafe.Slice((*float64)(unsafe.Pointer(histOut)), len(res.History.Cols)*int(histCap))
+		for c, col := range res.History.Cols {
+			copy(hist[c*int(histCap):(c+1)*int(histCap)], col)
+		}
+	}
 	info := unsafe.Slice((*C.int)(unsafe.Pointer(infoOut)), 3)
 	info[0] = C.int(res.Iterations)
 	info[1] = 0
