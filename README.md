@@ -10,8 +10,8 @@ RGB 画像 `I` を反射率 `R`（RGB）とシェーディング `S`（白色光
 **できているもの:** Go コア（自作 FFT、AVX2/AVX-512 アセンブリのカーネル、6 バックエンド）と ctypes ラッパー、式どおりの NumPy 参照実装、
 評価指標（si-MSE、LMSE、WHDR）、正解付き合成画像と白飛びの生成、CC0/パブリックドメインの自然画像、低照度強調、テスト（Go と pytest）、
 ベンチマーク、実行済みノートブック [notebooks/intrinsic_fu_demo.ipynb](notebooks/intrinsic_fu_demo.ipynb) とその PDF [docs/intrinsic_fu_demo.pdf](docs/intrinsic_fu_demo.pdf)。
-**まだのもの:** 論文の評価データ（IIW/SAW）での WHDR・AP の再現と、使いやすいライセンスのデータセット（CGIntrinsics, CC BY 4.0）からの例題。
-どちらも配布元にこの作業環境から接続できなかったため（[docs/datasets.md](docs/datasets.md)）。
+CGIntrinsics（CC BY 4.0）から 4 枚を取得し、正解反射率と比べる例題も入れています（[data/cgintrinsics](data/cgintrinsics)、ノートブック §10）。
+**まだのもの:** 論文の評価データ（IIW/SAW）での WHDR・AP の再現。配布サイトにこの作業環境から接続できなかったため（[docs/datasets.md](docs/datasets.md)）。
 作業の計画と記録は [temp/workdoc_Dec21-2026_intrinsic_fu_go_python.md](temp/workdoc_Dec21-2026_intrinsic_fu_go_python.md)。
 
 ## 使い方
@@ -58,6 +58,7 @@ ifu.available_backends()  # この CPU で使えるもの
 固定した 12 シーン（256×256）で、反射率の si-MSE が「一定シェーディング」と「輝度シェーディング」の両ベースラインより小さかったのは 7 シーン。
 中央値は本手法 0.0043、ベースライン 0.0106 / 0.0086。白飛び（露出 ×1.5〜×3 でクリップ）では誤差が単調に悪化します。
 詳細と図はノートブック、数値は [docs/synthetic_eval.json](docs/synthetic_eval.json)。
+CGIntrinsics の 4 枚では、反射率の si-MSE で 3 枚が両ベースラインより良い結果でした（ノートブック §10）。
 
 ## 論文から読み取れない点の扱い
 
@@ -86,9 +87,9 @@ just bench-go    # docs/benchmark_go.txt
 just eval        # docs/synthetic_eval.json
 just notebook    # ノートブックを作り直して実行
 just pdf         # docs/intrinsic_fu_demo.pdf
-just fetch-dataset '<regex>' 8   # CGIntrinsics（CC BY 4.0）から数枚（www.cs.cornell.edu に接続できる環境で）
+just fetch-dataset '<regex>' 8   # CGIntrinsics（CC BY 4.0）から追加で数枚取得（tmp/ に保存）
 ```
 
 ## 画像とデータのライセンス
 
-例に使う写真は scikit-image 同梱の CC0 / パブリックドメインのもので、リポジトリには複製していません（[data/SOURCES.md](data/SOURCES.md)）。
+例に使う写真は scikit-image 同梱の CC0 / パブリックドメインのもので、リポジトリには複製していません。CGIntrinsics の 4 枚は CC BY 4.0 で、帰属表示付きで同梱しています（[data/SOURCES.md](data/SOURCES.md)）。

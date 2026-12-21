@@ -1,0 +1,5 @@
+CGIntrinsics dataset: Zhengqi Li and Noah Snavely, "CGIntrinsics: Better Intrinsic Image
+Decomposition through Physically-Based Rendering", ECCV 2018.
+https://research.cs.cornell.edu/cgintrinsics
+Licence: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+Files in this directory are unmodified members of https://www.cs.cornell.edu/projects/megadepth/dataset/cgintrinsics/intrinsics_final.zip.

@@ -428,6 +428,43 @@ intrinsic_image_fu_sandbox/
 - [x] 🧪 **テスト**: `git ls-remote origin main` と `git rev-parse HEAD` が一致。
 - [x] 🛠 **エラー時対処**: push 拒否時は `git fetch --depth=50 origin main` で差分を確認し、利用者の変更を上書きしない。
 
+
+### フェーズ 4: データセット例題の追加（2026-12-21 17:50 JST、利用者が接続を許可した後に追加）
+
+利用者の返答（2026-12-21 17:50:27 JST）「許可したので追加して」を受けて追加した手順。対応: SG-7 / TR-6、DoD 観点9。
+選定規則（取得前に固定）: CGIntrinsics の ZIP 中央ディレクトリから `images/<scene>/<id>_mlt.png` を持つシーン名を辞書順に並べ、
+添字 round(i·(N−1)/3), i = 0..3 の 4 シーンを選び、各シーンで id が最小の画像とその `_albedo`・`_mask` を取る（計 12 ファイル）。
+
+### 手順 33: 配布元への接続確認とメンバー一覧
+- [x] 🖐 **操作**: `curl -sSI` で ZIP の HEAD を 1 回だけ取り、`scripts/fetch_dataset_samples.py --list` で中央ディレクトリを一覧する。
+- [x] 🔎 **確認**: HTTP 200、メンバー一覧が得られる。
+- [x] 🧪 **テスト**: 既存の tests/test_fetch_dataset.py（ローカル）で読み取り処理は検証済み。
+- [x] 🛠 **エラー時対処**: 403 のままなら再試行せず利用者に報告する。
+
+### 手順 34: 選定規則どおりに 12 ファイルを取得
+- [x] 🖐 **操作**: `scripts/fetch_dataset_samples.py --select <12 ファイルの完全一致正規表現> --out data/cgintrinsics` を実行する。
+- [x] 🔎 **確認**: 12 ファイルと ATTRIBUTION.txt が data/cgintrinsics にある。
+- [x] 🧪 **テスト**: 手順 35 の tests/test_datasets.py で固定する。
+- [x] 🛠 **エラー時対処**: サイズ不一致は RuntimeError で止まるので、その場合は記録して停止する。
+
+### 手順 35: 読込関数 `intrinsic_fu.datasets` とテスト
+- [x] 🖐 **操作**: 先に tests/test_datasets.py（4 サンプル、画像・正解反射率・マスクの形と値域、帰属表示ファイルの存在）を書き、`datasets.py` を実装する。
+- [x] 🔎 **確認**: テスト成功。
+- [x] 🧪 **テスト**: `uv run pytest tests/test_datasets.py -q` が失敗→成功。
+- [x] 🛠 **エラー時対処**: ファイルが無い場合は取得コマンドを含む明示エラーにする。
+
+### 手順 36: ノートブック §10 に例題（分解・正解との比較・ベースライン）を追加し、再実行と PDF 再生成
+- [x] 🖐 **操作**: `notebooks/build_notebook.py` の §10 を更新し、`just notebook` と `just pdf` を実行する。
+- [x] 🔎 **確認**: 4 サンプルの図と si-MSE の表が出力され、PDF に入っている。
+- [x] 🧪 **テスト**: tests/test_notebook_outputs.py が成功。
+- [x] 🛠 **エラー時対処**: LaTeX エラーは手順27と同じ方法で切り分ける。
+
+### 手順 37: 文書更新・全テスト・lint・コミットと push
+- [x] 🖐 **操作**: docs/datasets.md、data/SOURCES.md、README、§8 を更新し、`just test`、`just lint` の後にコミットして push する。
+- [x] 🔎 **確認**: `git ls-remote origin main` と HEAD が一致。
+- [x] 🧪 **テスト**: just test / just lint 成功。
+- [x] 🛠 **エラー時対処**: 失敗時は push しない。
+
 ---
 
 ## 4. 作業に使用するコマンド参考情報
@@ -476,7 +513,7 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 - [x] 観点6 (TR-5): フリーライセンス自然画像 3 枚以上の分解結果がノートブックにあり、`data/SOURCES.md` に出典・ライセンスがある。
 - [x] 観点7 (TR-8, SC-4): 7 バックエンドの実測表があり、最速 Go バックエンドが NumPy 参照の 5 倍以上速い（提案目標）。
 - [x] 観点8 (TR-9, SC-5): 実行済みノートブックと PDF（≥ 10 ページ、図入り）がリポジトリにある。
-- [ ] 観点9 (TR-6, SC-7): データセット調査表があり、使いやすいライセンスのデータセットから数枚を適用した結果がある。**このセッションでホストが拒否される場合は未達のまま残し、利用者の判断（ホスト許可）を待つ。**
+- [x] 観点9 (TR-6, SC-7): データセット調査表があり、使いやすいライセンスのデータセットから数枚を適用した結果がある。**このセッションでホストが拒否される場合は未達のまま残し、利用者の判断（ホスト許可）を待つ。**
 - [x] 観点10 (TR-10, SC-6): `origin/main` に複数回に分けた push があり、`.gitignore` が `tmp/` を無視する。
 - [x] 観点11 (TR-11): 本書の全手順に作業記録があり、§8 完了照合がある。
 - [x] 観点12 (TR-12): 暗黙 fallback がなく、非対応バックエンドは明示エラーになる（テストあり）。
@@ -549,6 +586,13 @@ just fetch-dataset           # CGIntrinsics から数枚（www.cs.cornell.edu �
 | 2026-12-21 | 17:23:40 JST | Claude Code | DoD 観点12 照合: tests/test_native.py::test_unknown_backend_raises / test_unavailable_backend_raises_instead_of_falling_back、go/decomp TestUnavailableBackendIsAnError | ✅ 未知・非対応バックエンドは BackendUnavailableError（Go 側もエラー）。auto は選択規則を仕様として明記し選んだ名前を返す。.so 未ビルド時は NativeLibraryNotFoundError |
 | 2026-12-21 | 17:24:20 JST | Claude Code | 手順32: git diff --check、最終コミット・push、check-finished-workdoc による §8 完了照合の追記 | ✅ git diff --check 問題なし。§8 を追記（判定: 条件付き完了、観点9 のみ未達）。この記録の直後に本書をコミットして push する |
 | 2026-12-21 | 17:24:20 JST | Claude Code | DoD 観点11 照合: 本書 §7 の全手順の記録と §8 | ✅ 手順 1–32 すべてに記録、§8 あり |
+| 2026-12-21 | 17:52:10 JST | Claude Code | フェーズ4開始: 利用者の返答『許可したので追加して』（17:50:27 JST）を受け、手順33–37を作業書に追加（選定規則を取得前に固定） | 対応 DoD 観点9 |
+| 2026-12-21 | 17:52:10 JST | Claude Code | 手順33: curl -sSI で ZIP の HEAD を 1 回、--list で中央ディレクトリ取得 | ✅ HTTP 200、ZIP 32,489,572,911 バイト（約 32 GB）。中央ディレクトリ 84,773 エントリ、1,855 シーン・20,160 画像を 3.4 s で取得（全体はダウンロードしていない）。構成は images/<scene>/<id>_mlt.png / _mlt_albedo.png / _mlt_mask.png と superpixels/*.mat |
+| 2026-12-21 | 17:52:10 JST | Claude Code | 手順34: 選定規則どおり 12 ファイルを data/cgintrinsics に取得（シーン 006442…, 55ccb5…, ad331e…, ffe2cd…） | ✅ 12 ファイル（各 640×480、画像 1.2–1.3 MB、正解反射率 0.1–0.3 MB、マスク 1.3 KB）と ATTRIBUTION.txt。マスクは 4 枚とも全画素有効。色の扱いの確認（tmp/cgi_check.py）: 画像/正解反射率の比のチャンネル間ばらつき中央値は、保存値のままで 0.021–0.116、sRGB を線形化すると 0.046–0.238 だったため、保存値のままで I ≈ R×S が成り立つと判断（測定による判断）。画像の 0–5% の画素はクリップしている |
+| 2026-12-21 | 17:52:43 JST | Claude Code | 手順35: src/intrinsic_fu/datasets.py（cgintrinsics_samples）とテスト tests/test_datasets.py を先に作成。pyproject の examples extra に pillow を明記 | ✅ 実装前: collection error → 実装後 7 passed（4 サンプル・4 シーン、形と値域、帰属表示、ディレクトリなしで取得手順を含む FileNotFoundError） |
+| 2026-12-21 | 17:55:39 JST | Claude Code | 手順36: ノートブック §10 を『データセット調査と CGIntrinsics での例題』に更新し、just notebook と just pdf で再生成 | ✅ 4 サンプルの分解・正解との比較表と図 8 枚を追加。PDF 16 ページ。結果（実測）: 反射率 si-MSE で本手法が B1・B2 の両方を上回ったのは 3/4（006442 0.0481 vs 0.0741/0.0919、ad331e 0.0333 vs 0.0465/0.0768、ffe2cd 0.0474 vs 0.0526/0.1123。55ccb5 は B2 0.0788 < 本手法 0.0979）。LMSE R は 3/4 で B2 より小、シェーディング si-MSE は B2 と 2 勝 2 敗。図の観察（照明むらが反射率に残る、石目がシェーディングに写る、正解の窓が黒）をノートブックに記載。途中で表の print が PDF で折り返したため列を詰めた。tests/test_notebook_outputs.py 2 passed |
+| 2026-12-21 | 17:55:57 JST | Claude Code | DoD 観点9 照合（再）: data/cgintrinsics の 4 組、ノートブック §10、tests/test_datasets.py | ✅ 利用者がホストを許可した後に取得・適用。§8.8 に再照合を記載 |
+| 2026-12-21 | 17:56:02 JST | Claude Code | 手順37: docs/datasets.md・data/SOURCES.md・README・§8.8 を更新し、just test（76 passed）と just lint（通過）の後にコミット・push | ✅ この記録の直後にコミット・push |
 | | | | | |
 
 ---
@@ -634,3 +678,17 @@ CPU 最適化は 7 実装を同条件で比較し、最速の go-avx2 が NumPy 
 **理由:** 実装・テスト・最適化の比較・ノートブックと PDF・逐次 push は完了の定義を満たし、証跡がある。観点9（データセットから数枚の適用）だけが、この環境から配布元へ接続できないため未達で、利用者の判断（ホスト許可またはファイル共有）を待つ。
 
 **次アクション:** 利用者が `www.cs.cornell.edu` への接続を許可したら、`just fetch-dataset` で数枚を取得し、ノートブックに例題の節を追加して PDF を作り直す。
+
+### 8.8 追補（フェーズ4 の後の再照合、2026-12-21 17:56 JST）
+
+利用者が配布元への接続を許可したあと（返答 17:50:27 JST）、手順 33–37 を実行した。8.1–8.7 は 17:23 JST 時点の照合として残し、変わった点だけをここに記す。
+
+| 項目 | 判定（更新後） | 根拠 |
+| :--- | :--- | :--- |
+| TR-6 / SG-7、DoD 観点9（データセットから数枚を適用） | 達成 | CGIntrinsics（CC BY 4.0）から事前に固定した規則で 4 組 12 ファイルを取得（`data/cgintrinsics/`、ATTRIBUTION.txt 付き、転送は中央ディレクトリと約 6.7 MB のみ）。`intrinsic_fu.datasets`＋tests/test_datasets.py（7 件）。ノートブック §10 で正解反射率と比較: 反射率 si-MSE で 3/4 が両ベースラインより良い |
+| テスト | 達成 | `just test`: Go 全 ok、pytest 76 passed。`just lint` 通過 |
+| PDF | 達成 | 16 ページ（§10 の図と表を含む） |
+
+未確認のまま残るのは、論文 Table 2（IIW の WHDR / SAW の AP）の再現のみ（非ゴール。IIW/SAW の配布サイトは DNS が解決しない）。
+
+**最終判定（更新）:** 完了。完了の定義の 12 観点すべてに証跡がある。

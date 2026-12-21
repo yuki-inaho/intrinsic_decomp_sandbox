@@ -345,24 +345,61 @@ md(r"""
 """)
 
 md(r"""
-## 10. データセット調査と、取得できなかったもの
+## 10. データセット調査と CGIntrinsics での例題
 
 論文が使った IIW / SAW と、関連研究のデータセットのライセンスを調べた（詳細 `docs/datasets.md`）。
 
-| データセット | ライセンス | この環境から取得 | 判断 |
-| :--- | :--- | :--- | :--- |
-| IIW (Bell et al. 2014) | 明示を確認できず | 不可（配布サイトの DNS が解決しない） | 使わない |
-| SAW (Kovacs et al. 2017) | 明示を確認できず | 不可（同上） | 使わない |
-| CGIntrinsics (Li & Snavely 2018) | CC BY 4.0 | 不可（配布元 www.cs.cornell.edu への接続がこの環境のプロキシで拒否） | 候補 |
-| MIT Intrinsic Images (Grosse et al. 2009) | 明示なし | 未試行 | 使わない |
-| MID Intrinsics (Careaga & Aksoy 2023) | CC BY-NC-SA 4.0（非商用） | 未試行 | 使わない |
-| MAW (Wu et al. 2023) | 明示を確認できず | 未試行 | 使わない |
+| データセット | ライセンス | 判断 |
+| :--- | :--- | :--- |
+| IIW (Bell et al. 2014) | 明示を確認できず（配布サイトの DNS も解決しない） | 使わない |
+| SAW (Kovacs et al. 2017) | 明示を確認できず（同上） | 使わない |
+| **CGIntrinsics (Li & Snavely 2018)** | **CC BY 4.0** | **数枚を例題に使用** |
+| MIT Intrinsic Images (Grosse et al. 2009) | 明示なし | 使わない |
+| MID Intrinsics (Careaga & Aksoy 2023) | CC BY-NC-SA 4.0（非商用） | 使わない |
+| MAW (Wu et al. 2023) | 明示を確認できず | 使わない |
 
-CGIntrinsics から数枚だけを取り出すスクリプト `scripts/fetch_dataset_samples.py`（HTTP Range で ZIP の必要な部分だけを読む）は用意し、
-ローカルの HTTP サーバーでテスト済み。配布元へ接続できる環境で `just fetch-dataset` を実行すれば、帰属表示（ATTRIBUTION.txt）付きで数枚を取得できる。
-このノートの実行時点では取得していないため、データセット画像での例は含まない。
+CGIntrinsics（約 32 GB の ZIP）から `scripts/fetch_dataset_samples.py` で HTTP Range を使い、4 枚だけを取得した（`data/cgintrinsics/`）。
+選定規則は取得前に固定した: シーン名を辞書順に並べて等間隔に 4 シーン、各シーンで番号が最小の画像。正解反射率（albedo）とマスクが付いている。
+帰属: Zhengqi Li and Noah Snavely, "CGIntrinsics: Better Intrinsic Image Decomposition through Physically-Based Rendering", ECCV 2018, CC BY 4.0。
+
+保存値（8 bit）のまま使う。画像 / 正解反射率 の比のチャンネル間のばらつきが、sRGB を線形化した場合より小さかった（つまり保存値のままで $I\approx R\times S$ が成り立つ）ため。
+比較用の「正解シェーディング」は、正解反射率が 0.05 以上の画素で $I/R$ のチャンネル平均とした。
 """)
 
+code(r"""
+from intrinsic_fu import datasets
+samples = datasets.cgintrinsics_samples()
+print("              |  si-MSE R            | LMSE R        | si-MSE S")
+print("scene clip% it | ours   B1     B2     | ours   B2     | ours   B2")
+for smp in samples:
+    res = ifu.decompose(smp.image, backend="auto")
+    b1r, _ = baselines.constant_shading(smp.image)
+    b2r, b2s = baselines.luminance_shading(smp.image)
+    valid = smp.mask & (smp.reflectance.min(axis=2) >= 0.05)
+    gt_s = (smp.image / np.maximum(smp.reflectance, 1e-6)).mean(axis=2)
+    clip = 100 * np.any(smp.image >= 0.999, axis=2).mean()
+    r = lambda est: metrics.si_mse(smp.reflectance, est, smp.mask)
+    s = lambda est: metrics.si_mse(gt_s, est, valid)
+    print(f"{smp.scene[:6]} {clip:4.1f} {res.iterations:2d} | {r(res.reflectance):.4f} {r(b1r):.4f} {r(b2r):.4f} |"
+          f" {metrics.lmse(smp.reflectance, res.reflectance):.4f} {metrics.lmse(smp.reflectance, b2r):.4f} |"
+          f" {s(res.shading):.4f} {s(b2s):.4f}")
+    show_row([smp.image, smp.reflectance, norm01(res.reflectance), norm01(b2r)],
+             [f"{smp.scene[:6]}/{smp.frame}", "GT reflectance", "ours reflectance", "B2 reflectance"], height=2.0)
+    show_row([np.where(valid, gt_s, 0) / max(np.percentile(gt_s[valid], 99), 1e-6), res.shading, b2s, np.abs(res.reconstruction - smp.image).mean(axis=2) * 10],
+             ["GT shading (I/R, valid px)", "ours shading", "B2 shading", "|R·S − I| ×10"], height=2.0)
+""")
+
+md(r"""
+**観察**: 反射率の si-MSE で本手法が B1・B2 の両方を上回ったのは 4 枚中 3 枚（006442, ad331e, ffe2cd）。55ccb5 では輝度シェーディング B2 のほうが良かった。
+LMSE（局所誤差）では 4 枚中 3 枚で本手法が B2 より小さい。シェーディングの si-MSE は B2 と 2 勝 2 敗。
+
+* 推定した反射率には照明のむら（部屋の奥の明暗、窓まわりの明るさ）がかなり残り、見た目は入力画像に近い。
+* 天板の石目やガラス戸の模様がシェーディングに写る（合成データ・自然画像と同じテクスチャの写り込み）。
+* このデータの正解反射率は窓（屋外）が黒で、マスクは全画素が有効になっている。窓の画素はどの手法でも大きな誤差になるので、上の数値はその分だけ全体に大きい。
+* 4 枚とも 33–35 反復で収束した。画像の 0–5% の画素はクリップしており、§4 の白飛びの実例にもなっている。
+
+4 枚だけの結果なので、手法の良し悪しを数値で言い切れる量ではない。
+""")
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"]["title"] = "内在画像分解 Fu, Zhang, Xiao (ICME 2019) の Go＋Python 実装：動作確認ノート"
