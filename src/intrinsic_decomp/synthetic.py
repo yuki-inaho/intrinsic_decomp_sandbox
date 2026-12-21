@@ -126,3 +126,8 @@ def lowlight_stripes(h: int = 96, w: int = 256) -> np.ndarray:
     light = 0.05 * 8.0 ** (x / (w - 1))
     refl = np.where((x // 2) % 2 == 0, 0.45, 0.9)
     return np.tile((refl * light)[None, :, None], (h, 1, 3))
+
+
+def darken(image: np.ndarray, scale: float = 0.25, gamma: float = 1.5) -> np.ndarray:
+    """Simulated low-light version of an image in [0, 1]: (scale · I)^gamma (workdoc §2.2)."""
+    return np.clip(scale * np.asarray(image, dtype=np.float64), 0.0, 1.0) ** gamma

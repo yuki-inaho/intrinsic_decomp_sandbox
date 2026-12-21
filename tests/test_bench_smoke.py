@@ -33,3 +33,14 @@ def test_bench_script_writes_json_md_png(tmp_path):
     assert data["scaling"] and {s["workers"] for s in data["scaling"]} == {1, 2}
     assert (tmp_path / "benchmark.md").read_text().count("|") > 10
     assert (tmp_path / "benchmark.png").stat().st_size > 1000
+
+
+def test_bench_methods_script(tmp_path):
+    cmd = [sys.executable, str(ROOT / "benchmarks" / "bench_methods.py"), "--out", str(tmp_path),
+           "--height", "32", "--width", "40", "--repeats", "1", "--workers", "2"]  # fmt: skip
+    subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True)
+    data = json.loads((tmp_path / "benchmark_methods.json").read_text())
+    methods = {r["method"] for r in data["results"]}
+    assert methods == {"fu2019", "star2020", "jiep2017"} and len(data["results"]) == 9
+    assert set(data["meets_target"]) == {"star2020", "jiep2017"}
+    assert "speed-up" in (tmp_path / "benchmark_methods.md").read_text()

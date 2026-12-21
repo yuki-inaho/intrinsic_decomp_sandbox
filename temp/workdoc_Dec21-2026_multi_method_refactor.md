@@ -292,16 +292,16 @@ src/intrinsic_decomp/
 - [x] 🛠 **エラー時対処**: 手順 14 と同じ。
 
 ### 手順 17: 低照度強調の共通化
-- [ ] 🖐 **操作**: `enhance.relight(decomposition, gamma=2.2)` と `enhance.global_gamma(image, gamma)`（対照）を作り、`low_light` を削除。`synthetic.lowlight_stripes()` と `synthetic.darken(image, scale=0.25, gamma=1.5)` を追加。
-- [ ] 🔎 **確認**: 完全な分解（R, S が正解）を入れると縞テストの照明比が 8^(1/2.2)、縞コントラストが 2.0 になる。
-- [ ] 🧪 **テスト**: `tests/test_enhance.py` を書き換え（正解分解での理論値、対照の理論値 1.37、gamma の検証）、失敗→成功。
-- [ ] 🛠 **エラー時対処**: 値域外は `relight` の中で [0, 1] にクリップし、クリップしたことを docstring に書く。
+- [x] 🖐 **操作**: `enhance.relight(decomposition, gamma=2.2)` と `enhance.global_gamma(image, gamma)`（対照）を作り、`low_light` を削除。`synthetic.lowlight_stripes()` と `synthetic.darken(image, scale=0.25, gamma=1.5)` を追加。
+- [x] 🔎 **確認**: 完全な分解（R, S が正解）を入れると縞テストの照明比が 8^(1/2.2)、縞コントラストが 2.0 になる。
+- [x] 🧪 **テスト**: `tests/test_enhance.py` を書き換え（正解分解での理論値、対照の理論値 1.37、gamma の検証）、失敗→成功。
+- [x] 🛠 **エラー時対処**: 値域外は `relight` の中で [0, 1] にクリップし、クリップしたことを docstring に書く。
 
 ### 手順 18: 低照度評価スクリプト
-- [ ] 🖐 **操作**: `benchmarks/eval_lowlight.py` を作り、§2.2 の縞テスト（3 手法＋対照）と 12 シーン・CGIntrinsics の si-MSE を `docs/lowlight_eval.json` に書く。`justfile` に `eval-lowlight` を足す。
-- [ ] 🔎 **確認**: JSON に全手法の値と判定（SC-4）がある。
-- [ ] 🧪 **テスト**: `tests/test_eval_smoke.py` に縮小版（小さい画像・少ない反復）の実行を追加して失敗→成功。
-- [ ] 🛠 **エラー時対処**: CGIntrinsics が無い環境では明示的に「skip（データなし）」と JSON に書く（黙って省かない）。
+- [x] 🖐 **操作**: `benchmarks/eval_lowlight.py` を作り、§2.2 の縞テスト（3 手法＋対照）と 12 シーン・CGIntrinsics の si-MSE を `docs/lowlight_eval.json` に書く。`justfile` に `eval-lowlight` を足す。
+- [x] 🔎 **確認**: JSON に全手法の値と判定（SC-4）がある。
+- [x] 🧪 **テスト**: `tests/test_eval_smoke.py` に縮小版（小さい画像・少ない反復）の実行を追加して失敗→成功。
+- [x] 🛠 **エラー時対処**: CGIntrinsics が無い環境では明示的に「skip（データなし）」と JSON に書く（黙って省かない）。
 
 ### 手順 19: 手法別の速度比較
 - [ ] 🖐 **操作**: `benchmarks/bench.py` に `--methods` を足し、§2.2 の条件で 3 手法 × バックエンド（Fu は従来の 7、STAR/JieP は numpy・go 1 ワーカー・go 4 ワーカー）を測り `docs/benchmark_methods.{json,md}` に書く。Fu の `docs/benchmark.*` も再測定。
@@ -462,6 +462,8 @@ just notebook && just pdf    # ノートブック実行と PDF
 | 2026-12-21 | 19:33:15 JST | Claude Code | 手順14: STAR の Go 実装（go/methods/star2020、共有 go/methods/internal/retinex: Loop・RGBResult・RelChange・Floor）、capi/registry.go に登録 1 行、tests/test_backend_parity.py を (手法, バックエンド) の表に一般化 | ✅ star_test.go を先に書いて undefined で失敗→成功（パラメータ検証 6 種、1/4 ワーカーでビット一致）。NumPy との一致: 0.3 倍に暗くした 3 画像で mean|ΔR| 8.5e-17〜9.9e-17、mean|ΔS| ≈1.8e-16、反復数一致（SC-3 の 1e-6 を満たす） |
 | 2026-12-21 | 19:33:51 JST | Claude Code | 手順15: JieP の NumPy 参照（methods/jiep2017.py、_retinex の alternate/rgb_result を共有）と登録 1 行、tests/test_jiep.py（実装より先に作成） | ✅ 10 passed（既定値、パラメータ検証 5 種、形・値域・履歴、V の再構成 < 5%、λ を大きくすると L が明チャンネル B に近づく（誤差 < 5%）、縞信号） |
 | 2026-12-21 | 19:35:16 JST | Claude Code | 手順16: JieP の Go 実装（go/methods/jiep2017、jiep_test.go 先行）と capi 登録 1 行、パリティ表に追加。method に NonNegative/Positive/FirstError を足し STAR の検証もこれに統一（DRY）、retinex の単体テスト追加、Python の公開名は methods.__all__ から自動で出す形に（手法追加時に __init__.py を触らない）。ruff E741 対策で変数 l を ill に改名 | ✅ go test 全 ok。NumPy との一致: mean|ΔR| 1.2e-16〜1.3e-16、mean|ΔS| ≈3.3e-17、反復数一致（SC-3）。method_names() = fu2019, star2020, jiep2017。pytest 116 passed、ruff 通過 |
+| 2026-12-21 | 19:36:15 JST | Claude Code | 手順17: enhance.relight(分解, γ)（E = R⊙S^(1/γ)、手法に依存せず R と S だけを使う Protocol）と対照 enhance.global_gamma、low_light を削除。synthetic.darken、metrics.lowlight_stripe_metrics を追加。tests/test_enhance.py を先に書き換えて 7 件失敗→成功 | ✅ 正解分解（96×256）: 照明比 2.037・縞 2.015、大域ガンマ: 2.037・1.381、入力: 4.786・2.033。初回テストは縞の期待値を 2.0 ちょうどにしていて失敗（照明の傾きで 2.015 になる）→範囲 2.0–2.1 に直した。3 手法とも暗い画像を明るくする（平均 1.5 倍超）。pytest 121 passed |
+| 2026-12-21 | 19:37:21 JST | Claude Code | 手順18: benchmarks/eval_lowlight.py（縞テスト・12 シーン・CGIntrinsics）、just eval-lowlight、tests/test_eval_smoke.py に縮小版（スクリプトの後に書いた）。docs/lowlight_eval.json を生成（29 s） | ✅ 縞テスト（照明比/縞コントラスト）: 入力 4.79/2.03、大域ガンマ 2.04/1.38、fu2019 3.80/1.41（64 反復）、star2020 3.35/1.93（6 反復）、jiep2017 2.05/1.85（7 反復）。判定: JieP は目標達成、STAR は照明比が 3.0 を超えて未達（縞は保持）。12 シーンの si-MSE R 中央値: fu 0.00430, STAR 0.00402, JieP 0.00840, B1 0.01061, B2 0.00859。CGIntrinsics si-MSE R: fu/STAR/JieP = 0.048/0.041/0.065, 0.098/0.096/0.076, 0.033/0.033/0.062, 0.047/0.051/0.099 |
 | | | | | |
 
 ---

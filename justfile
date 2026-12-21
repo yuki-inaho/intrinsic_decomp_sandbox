@@ -36,17 +36,22 @@ lint:
 fetch-dataset select='\.png$' limit='8':
     uv run python scripts/fetch_dataset_samples.py --select '{{select}}' --limit {{limit}} --out tmp/cgintrinsics_samples
 
-# Benchmark all backends (docs/benchmark.{json,md,png})
+# Benchmark: fu2019 backends (docs/benchmark.{json,md,png}) and every method (docs/benchmark_methods.{json,md})
 bench: build-go
     uv run python benchmarks/bench.py --out docs
+    uv run python benchmarks/bench_methods.py --out docs
 
 # Go micro-benchmarks: 2D solve per kernel set, cache-blocking ablation, whole solver (docs/benchmark_go.txt)
 bench-go:
-    cd go && go test ./vfft ./decomp -run XXX -bench . -benchtime 20x | tee ../docs/benchmark_go.txt
+    cd go && go test ./vfft ./methods/fu2019 -run XXX -bench . -benchtime 20x | tee ../docs/benchmark_go.txt
 
 # Synthetic ground-truth evaluation (docs/synthetic_eval.json)
 eval: build-go
     uv run python benchmarks/eval_synthetic.py --out docs/synthetic_eval.json
+
+# Low-light evaluation of every method: stripe test, 12 synthetic scenes, CGIntrinsics (docs/lowlight_eval.json)
+eval-lowlight: build-go
+    uv run python benchmarks/eval_lowlight.py --out docs/lowlight_eval.json
 
 # Regenerate and execute the demo notebook in place
 notebook: build-go

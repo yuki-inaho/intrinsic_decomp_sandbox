@@ -96,3 +96,19 @@ def whdr(reflectance: np.ndarray, judgements: dict, delta: float = 0.10) -> floa
     if weight_sum == 0:
         raise ValueError("no usable judgements")
     return err_sum / weight_sum
+
+
+def lowlight_stripe_metrics(enhanced: np.ndarray) -> tuple[float, float]:
+    """Measures on an enhanced :func:`synthetic.lowlight_stripes` image (workdoc §2.2).
+
+    Returns (illumination ratio, dark-side stripe contrast) of the channel mean:
+    mean of the right quarter of columns / mean of the left quarter (the input has 4.79;
+    a perfect decomposition relit with γ = 2.2 gives the same value as a global gamma,
+    ≈ 2.04), and bright-stripe mean / dark-stripe mean within the left quarter (input
+    2.03; a perfect decomposition keeps it at ≈ 2.01, a global gamma lowers it to ≈ 1.38).
+    """
+    e = np.asarray(enhanced, dtype=np.float64).mean(axis=2).mean(axis=0)
+    q = e.size // 4
+    bright = ((np.arange(e.size) // 2) % 2 == 1)[:q]
+    left = e[:q]
+    return float(e[-q:].mean() / left.mean()), float(left[bright].mean() / left[~bright].mean())

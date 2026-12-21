@@ -1,18 +1,39 @@
-"""Low-light enhancement by intrinsic decomposition (paper §4.3, after LIME [17]).
+"""Low-light enhancement from any decomposition (method-agnostic).
 
-Given the estimated shading S (illumination), apply a gamma correction S' = S^(1/γ) with
-γ = 2.2 and return R' = I / S' as the enhanced image.
+Given reflectance R and shading/illumination S of any method, the illumination is
+compressed by a gamma curve and recombined (JieP §5, STAR, LIME):
+
+    E = R ⊙ S^(1/γ),  γ = 2.2
+
+For star2020 and jiep2017, whose R is I ⊙ R_v / V, this is the usual HSV procedure
+(replace V by R_v · L^(1/γ), keep hue and saturation). For fu2019 the paper's §4.3 writes
+I / S^(1/γ) = R ⊙ S^(1 − 1/γ), a slightly different exponent; the same formula is used for
+all methods here so that they can be compared. ``global_gamma`` is the control without any
+decomposition: it brightens shadows but also flattens texture.
 """
 
 from __future__ import annotations
 
+from typing import Protocol
+
 import numpy as np
 
 
-def low_light(image: np.ndarray, shading: np.ndarray, gamma: float = 2.2, sigma: float = 1e-4) -> np.ndarray:
-    """Enhanced image I / S^(1/γ), clipped to [0, 1]. ``sigma`` guards the division."""
-    if gamma <= 0:
-        raise ValueError("gamma must be > 0")
-    s_new = np.power(np.clip(shading, 0.0, None), 1.0 / gamma)
-    # With I ≤ S and S ≤ 1, I / S^(1/γ) ≤ S^(1 - 1/γ) ≤ 1; the clip only guards S > 1 inputs.
-    return np.clip(image / (s_new[..., None] + sigma), 0.0, 1.0)
+class HasReflectanceShading(Protocol):
+    reflectance: np.ndarray  # H×W×3
+    shading: np.ndarray  # H×W
+
+
+def relight(decomposition: HasReflectanceShading, gamma: float = 2.2) -> np.ndarray:
+    """R ⊙ S^(1/γ), clipped to [0, 1] (R of a Retinex method may exceed 1)."""
+    if not gamma > 0:
+        raise ValueError(f"gamma must be > 0, got {gamma}")
+    s = np.clip(decomposition.shading, 0.0, None) ** (1.0 / gamma)
+    return np.clip(decomposition.reflectance * s[..., None], 0.0, 1.0)
+
+
+def global_gamma(image: np.ndarray, gamma: float = 2.2) -> np.ndarray:
+    """Control: I^(1/γ) on every channel, no decomposition."""
+    if not gamma > 0:
+        raise ValueError(f"gamma must be > 0, got {gamma}")
+    return np.clip(image, 0.0, 1.0) ** (1.0 / gamma)
