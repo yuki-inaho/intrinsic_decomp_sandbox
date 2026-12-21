@@ -1,0 +1,150 @@
+{
+  "conditions": {
+    "height": 480,
+    "width": 640,
+    "workers": 4,
+    "repeats": 3,
+    "input": "darken(resize(images.load('coffee'), (H, W)), 0.25, 1.5)",
+    "timing": "wall clock of intrinsic_decomp.decompose(), time.perf_counter"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor",
+    "cpu_count": 4,
+    "simd_flags": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "go": "go version go1.27.5 linux/amd64",
+    "library_version": "0.2.0",
+    "git_commit": "ffe5353",
+    "git_dirty": true
+  },
+  "results": [
+    {
+      "method": "fu2019",
+      "backend": "numpy",
+      "workers": 1,
+      "iterations": 59,
+      "median_s": 4.1155451230001745,
+      "times_s": [
+        4.152305840000054,
+        4.1155451230001745,
+        4.061969847
+      ],
+      "speedup_vs_numpy": 1.0
+    },
+    {
+      "method": "fu2019",
+      "backend": "go-avx512",
+      "workers": 1,
+      "iterations": 59,
+      "median_s": 1.544255866999947,
+      "times_s": [
+        1.5608937629999673,
+        1.544255866999947,
+        1.5135113339999862
+      ],
+      "speedup_vs_numpy": 2.6650668525517833
+    },
+    {
+      "method": "fu2019",
+      "backend": "go-avx512",
+      "workers": 4,
+      "iterations": 59,
+      "median_s": 0.6812722429999667,
+      "times_s": [
+        0.6828266249999615,
+        0.6812722429999667,
+        0.6755935619999036
+      ],
+      "speedup_vs_numpy": 6.04096991369774
+    },
+    {
+      "method": "star2020",
+      "backend": "numpy",
+      "workers": 1,
+      "iterations": 7,
+      "median_s": 20.95247352199999,
+      "times_s": [
+        21.06188939399999,
+        20.95247352199999,
+        20.78977549000001
+      ],
+      "speedup_vs_numpy": 1.0
+    },
+    {
+      "method": "star2020",
+      "backend": "go",
+      "workers": 1,
+      "iterations": 7,
+      "median_s": 9.800908641999968,
+      "times_s": [
+        9.689706720000004,
+        9.800908641999968,
+        9.939992996
+      ],
+      "speedup_vs_numpy": 2.137809287621769
+    },
+    {
+      "method": "star2020",
+      "backend": "go",
+      "workers": 4,
+      "iterations": 7,
+      "median_s": 4.426876273999824,
+      "times_s": [
+        4.3584169270000075,
+        4.426876273999824,
+        4.823272856999893
+      ],
+      "speedup_vs_numpy": 4.7330153871837854
+    },
+    {
+      "method": "jiep2017",
+      "backend": "numpy",
+      "workers": 1,
+      "iterations": 6,
+      "median_s": 7.756123480000042,
+      "times_s": [
+        7.659909994999907,
+        7.774745508000024,
+        7.756123480000042
+      ],
+      "speedup_vs_numpy": 1.0
+    },
+    {
+      "method": "jiep2017",
+      "backend": "go",
+      "workers": 1,
+      "iterations": 6,
+      "median_s": 3.575504267000042,
+      "times_s": [
+        3.637370722000014,
+        3.5451025679999475,
+        3.575504267000042
+      ],
+      "speedup_vs_numpy": 2.169239050162753
+    },
+    {
+      "method": "jiep2017",
+      "backend": "go",
+      "workers": 4,
+      "iterations": 6,
+      "median_s": 1.5840995959999873,
+      "times_s": [
+        1.5840995959999873,
+        1.7137199379999402,
+        1.560214975000008
+      ],
+      "speedup_vs_numpy": 4.8962347440685186
+    }
+  ],
+  "target_speedup": 3.0,
+  "meets_target": {
+    "star2020": true,
+    "jiep2017": true
+  }
+}

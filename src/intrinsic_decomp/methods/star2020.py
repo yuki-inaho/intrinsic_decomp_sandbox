@@ -1,4 +1,4 @@
-"""STAR: A Structure and Texture Aware Retinex Model (Xu, Hou, Zhang, Zhou, Liu, Shao,
+"""STAR: A Structure and Texture Aware Retinex Model (Xu et al.,
 IEEE TIP 2020, arXiv:1906.06690), implemented from the paper's equations.
 
 The HSV value channel O = V = max_c I is split into illumination L and reflectance R:

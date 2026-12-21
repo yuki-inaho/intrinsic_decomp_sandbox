@@ -1,4 +1,9 @@
-# Algorithm and how this implementation reads the paper
+# Algorithms and how this implementation reads the papers
+
+Three methods are implemented: `fu2019` (below), `star2020` and `jiep2017` (later sections).
+The package layout is described in [architecture.md](architecture.md).
+
+# fu2019
 
 G. Fu, Q. Zhang, C. Xiao, *Towards High-Quality Intrinsic Images in the Wild*, ICME 2019.
 
@@ -62,4 +67,81 @@ about 1e-6 (mean absolute difference of `R`), see `tests/test_backend_parity.py`
 
 ## Low-light enhancement (paper §4.3)
 
-`S' = S^{1/γ}` with `γ = 2.2`, enhanced image `R' = I / S'` (`intrinsic_decomp.enhance.low_light`).
+The paper uses `S' = S^{1/γ}` with `γ = 2.2` and the enhanced image `I / S' = R ⊙ S^{1−1/γ}`.
+To compare the three methods on equal terms, the package uses one formula for all of them,
+`E = R ⊙ S^{1/γ}` (JieP §5, STAR; `intrinsic_decomp.enhance.relight`). The exponents differ
+slightly (0.545 against 0.455 for γ = 2.2).
+
+# star2020
+
+J. Xu et al., *STAR: A Structure and Texture
+Aware Retinex Model*, IEEE TIP 2020 (arXiv:1906.06690). Implemented from the paper's equations;
+the official MATLAB code (github.com/csjunxu/STAR-TIP2020) was not copied: its README refers to a
+License.txt whose terms could not be read from this environment.
+
+The RGB image is converted to the HSV value `O = V = max_c I`, which is split into illumination
+`L` and reflectance `R`:
+
+```
+min_{L,R} ||O − L⊙R||² + α||S₀⊙∇L||² + β||T₀⊙∇R||²                                (Eq. 10)
+S₀ = 1 / (|box3(∇L)|^γs + ε_w),   T₀ = 1 / (|box3(∇R)|^γt + ε_w)                  (Eq. 9, EMLV)
+L = (diag(R²) + α Gᵀdiag(S₀²)G)⁻¹ (R⊙O)                                           (Eq. 13)
+R = (diag(L²) + β Gᵀdiag(T₀²)G)⁻¹ (L⊙O)                                           (Eq. 16)
+```
+
+`box3` is the 3×3 mean, `G` the forward difference, the maps are per direction (x, y).
+Algorithm 2: `L₀ = R₀ = O^0.5`; the maps `S₀, T₀` are rebuilt from the current `L, R` four times
+(`outer_iter`), and between rebuilds at most `K = 20` alternating updates run, stopped when
+`||L_k − L_{k−1}|| / ||L_{k−1}|| ≤ ε` **or** the same for `R` (ε = 0.01). Defaults: α = 0.001,
+β = 0.0001, γs = 1.5, γt = 0.5.
+
+Choices made here (not stated in the paper):
+
+| point | choice |
+| :--- | :--- |
+| ε_w in the maps | 0.01 (the paper reuses the symbol ε without a value for this use) |
+| weights | squared, as Eq. 10/13 write them (`diag(S₀²)`) |
+| boundary | Neumann: the last column of ∇x and the last row of ∇y are 0 |
+| linear systems | Jacobi-preconditioned CG, warm start, relative residual 1e-6 |
+| floor | `L ≥ σ = 1e-4` (only to guard divisions) |
+| RGB output | `R_rgb = I ⊙ R_v / (V + σ)`, `S = L` (replace V in HSV, keep hue and saturation) |
+
+Observed: on dark images the squared maps make `L` very smooth (e.g. nearly constant on the
+darkened coffee photo), so STAR keeps texture well but flattens a strong illumination ramp less
+than JieP (stripe test in `docs/lowlight_eval.json`).
+
+# jiep2017
+
+B. Cai et al., *A Joint Intrinsic-Extrinsic Prior Model for
+Retinex*, ICCV 2017. Implemented from the paper's equations; the official MATLAB code
+(github.com/caibolun/JieP) was not read or copied (its page could not be fetched).
+
+On `O = V = max_c I` with the bright channel `B = max3(V)` (3×3 maximum of the channel maximum):
+
+```
+E(L, R) = ||L⊙R − O||² + α E_s(L) + β E_t(R) + λ||L − B||²
+E_s(L) = Σ_d Σ |∇_d L| / (|box3(∇_d L)| + ε_w)         shape prior (local variation deviation, Eqs. 1-3)
+E_t(R) = ||∇R||₁                                         texture prior
+```
+
+Both priors are replaced by weighted quadratics (IRLS), with weights from the current iterate:
+
+```
+u_d = 1 / ((|∇_d L| + ε_w)(|box3(∇_d L)| + ε_w)),   v_d = 1 / (|∇_d R| + ε_w)
+L = (diag(R²) + α Σ_d D_dᵀ U_d D_d + λ)⁻¹ (R⊙O + λB)    (Eq. 12)
+R = (diag(L²) + β Σ_d D_dᵀ V_d D_d)⁻¹ (L⊙O)             (Eq. 13)
+```
+
+`L₀ = O`, `R₀ = 1` (the paper's `R₀ = O / L₀`), at most K = 20 iterations, stopped when the
+relative change of `L` or of `R` is ≤ ε = 0.01. Defaults: α = 0.001, β = 0.0001, λ = 0.25.
+The paper solves the systems with PCG, as here.
+
+Choices made here (not stated in, or not legible from, the paper):
+
+| point | choice |
+| :--- | :--- |
+| shape weight `u_d` | **reconstructed**: the copy of the paper that could be read had the weight formula garbled. `u_d` above is the IRLS weight of the stated relative deviation `|∇L| / |mean_Ω ∇L|` (the same form as relative total variation) |
+| ε_w | 0.01 |
+| boundary, PCG, floor, RGB output | as for star2020 |
+
+The enhancement is `E = R ⊙ L^{1/γ}` with γ = 2.2 (paper §5), i.e. `enhance.relight`.

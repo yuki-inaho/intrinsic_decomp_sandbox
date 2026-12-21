@@ -1,4 +1,4 @@
-"""JieP: A Joint Intrinsic-Extrinsic Prior Model for Retinex (Cai, Xu, Guo, Jia, Hu, Tao,
+"""JieP: A Joint Intrinsic-Extrinsic Prior Model for Retinex (Cai et al.,
 ICCV 2017), implemented from the paper's equations.
 
 The HSV value channel O = V = max_c I is split into illumination L and reflectance R:
