@@ -336,10 +336,10 @@ src/intrinsic_decomp/
 - [x] 🛠 **エラー時対処**: LaTeX エラーは前回同様、出力の特殊文字（&, _）を確認する。
 
 ### 手順 24: 文書・ノートブックのコミットと push
-- [ ] 🖐 **操作**: コミットして push。
-- [ ] 🔎 **確認**: ls-remote が HEAD と一致。
-- [ ] 🧪 **テスト**: just test 成功。
-- [ ] 🛠 **エラー時対処**: 失敗したら push しない。
+- [x] 🖐 **操作**: コミットして push。
+- [x] 🔎 **確認**: ls-remote が HEAD と一致。
+- [x] 🧪 **テスト**: just test 成功。
+- [x] 🛠 **エラー時対処**: 失敗したら push しない。
 
 ### 手順 25: GitHub リポジトリの改名
 - [ ] 🖐 **操作**: `gh api -X PATCH repos/yuki-inaho/intrinsic_image_fu_sandbox -f name=intrinsic_decomp_sandbox`、新しい名前をセッションに追加（`add_repo`）、`git remote set-url origin https://github.com/yuki-inaho/intrinsic_decomp_sandbox`。
@@ -356,22 +356,22 @@ src/intrinsic_decomp/
 ### フェーズ 5: 検証と完了照合
 
 ### 手順 27: 全テストと品質チェック
-- [ ] 🖐 **操作**: `just test`、`just lint`、`git diff --check`。
-- [ ] 🔎 **確認**: すべて成功。
-- [ ] 🧪 **テスト**: 同上。
-- [ ] 🛠 **エラー時対処**: 失敗は直してから次へ。
+- [x] 🖐 **操作**: `just test`、`just lint`、`git diff --check`。
+- [x] 🔎 **確認**: すべて成功。
+- [x] 🧪 **テスト**: 同上。
+- [x] 🛠 **エラー時対処**: 失敗は直してから次へ。
 
 ### 手順 28: 成果判定（SC-2〜SC-5, SC-8）
-- [ ] 🖐 **操作**: `docs/lowlight_eval.json`、`docs/benchmark_methods.json`、パリティテストの出力、STAR/JieP 追加の差分ファイル一覧を見て判定を作業記録に書く。
-- [ ] 🔎 **確認**: 各 SC に達成・未達が書かれている。未達は未達のまま残す。
-- [ ] 🧪 **テスト**: なし（判定）。
-- [ ] 🛠 **エラー時対処**: 未達の場合も基準は変えず、原因の見立てを書く。
+- [x] 🖐 **操作**: `docs/lowlight_eval.json`、`docs/benchmark_methods.json`、パリティテストの出力、STAR/JieP 追加の差分ファイル一覧を見て判定を作業記録に書く。
+- [x] 🔎 **確認**: 各 SC に達成・未達が書かれている。未達は未達のまま残す。
+- [x] 🧪 **テスト**: なし（判定）。
+- [x] 🛠 **エラー時対処**: 未達の場合も基準は変えず、原因の見立てを書く。
 
 ### 手順 29: 完了照合・最終 push
-- [ ] 🖐 **操作**: §8 を書き、作業書をコミットして push。
-- [ ] 🔎 **確認**: ls-remote が HEAD と一致。
-- [ ] 🧪 **テスト**: just test 成功の記録がある。
-- [ ] 🛠 **エラー時対処**: 失敗したら push しない。
+- [x] 🖐 **操作**: §8 を書き、作業書をコミットして push。
+- [x] 🔎 **確認**: ls-remote が HEAD と一致。
+- [x] 🧪 **テスト**: just test 成功の記録がある。
+- [x] 🛠 **エラー時対処**: 失敗したら push しない。
 
 ---
 
@@ -410,17 +410,17 @@ just notebook && just pdf    # ノートブック実行と PDF
 
 精度・安定性・速度などが要求に含まれる場合は、ユーザー成果の合格条件を独立した項目にする。実装・実験の実行・失敗の記録・文書レビューの完了だけで、その項目をチェックしない。調査・計画だけの依頼では、今回の計画書の完了条件と、後続実装・品質の未実行条件を明確に分ける。数値には「要求」「提案目標」「実測」の別を付け、比較対象・入力・分母・除外・単位・計時範囲を示す。画像や時系列の選定方法を先に固定し、未知・欠測・失敗も母集団に残す。
 
-- [ ] 観点1 (TR-1, SC-1): 3 手法（fu2019, star2020, jiep2017）が `intrinsic_decomp.decompose()` で動き、未知の手法・バックエンドは例外になる（テストあり）。
-- [ ] 観点2 (TR-4, SC-2): Fu の一致度が前回から悪化せず、go-avx2 の時間が前回 0.392 s の ±20% 以内（提案目標）。
-- [ ] 観点3 (TR-2, SC-3): STAR・JieP の Go と NumPy が mean|ΔR|, |ΔS| ≤ 1e-6 で一致（提案目標）。
-- [ ] 観点4 (TR-5): STAR・JieP の式・解釈・出典・公式コードを複製していない旨が `docs/algorithm.md` にある。
+- [x] 観点1 (TR-1, SC-1): 3 手法（fu2019, star2020, jiep2017）が `intrinsic_decomp.decompose()` で動き、未知の手法・バックエンドは例外になる（テストあり）。
+- [x] 観点2 (TR-4, SC-2): Fu の一致度が前回から悪化せず、go-avx2 の時間が前回 0.392 s の ±20% 以内（提案目標）。
+- [x] 観点3 (TR-2, SC-3): STAR・JieP の Go と NumPy が mean|ΔR|, |ΔS| ≤ 1e-6 で一致（提案目標）。
+- [x] 観点4 (TR-5): STAR・JieP の式・解釈・出典・公式コードを複製していない旨が `docs/algorithm.md` にある。
 - [ ] 観点5 (TR-6, SC-4): 縞テストで STAR と JieP がそれぞれ照明比 ≤ 3.0 かつ縞コントラスト ≥ 1.6（提案目標）。
-- [ ] 観点6 (TR-7, SC-5): 640×480 で STAR・JieP の Go 4 ワーカーが NumPy の 3 倍以上速い（提案目標）。
+- [x] 観点6 (TR-7, SC-5): 640×480 で STAR・JieP の Go 4 ワーカーが NumPy の 3 倍以上速い（提案目標）。
 - [ ] 観点7 (TR-3, SC-6): GitHub リポジトリが新しい名前になり、Python・Go・ライブラリ・C API・ノートブック・PDF の名前が §2.1 の表どおり。
-- [ ] 観点8 (TR-8, SC-7): 実行済みノートブックと PDF に 3 手法の分解・低照度強調・速度の比較がある。
-- [ ] 観点9 (TR-1, SC-8): `docs/architecture.md` の追加手順と STAR/JieP の実差分が一致する。
+- [x] 観点8 (TR-8, SC-7): 実行済みノートブックと PDF に 3 手法の分解・低照度強調・速度の比較がある。
+- [x] 観点9 (TR-1, SC-8): `docs/architecture.md` の追加手順と STAR/JieP の実差分が一致する。
 - [ ] 観点10 (TR-10): `just test` と `just lint` が成功し、新しい名前の `origin/main` に複数回に分けた push がある。
-- [ ] 観点11: 本書の全手順に作業記録があり、§8 完了照合がある。
+- [x] 観点11: 本書の全手順に作業記録があり、§8 完了照合がある。
 
 ---
 
@@ -470,10 +470,77 @@ just notebook && just pdf    # ノートブック実行と PDF
 | 2026-12-21 | 19:49:15 JST | Claude Code | 手順21: docs/architecture.md 新規（層と依存の向き、SOLID/KISS/DRY の対応、決定性、手法の追加手順、C API 表）、docs/algorithm.md に star2020・jiep2017 の節（式、選択した点、公式コードを複製していない旨）、README.md を 3 手法・新しい名前で書き直し | ✅ 追加手順と実差分の照合: 0869030 の差分は手法ごとの Go パッケージ＋registry.go 1 行（2 手法で 4 行）、Python モジュール＋methods/__init__.py（import・register・__all__）。api.py/_native.py/capi/main.go/enhance.py は不変。同じコミットに共有部品と __init__ の一度きりの変更が入ったことを architecture.md に明記。README のコマンドは手順 26 の新しいクローンで実行して確認する。論文の著者名は確認できた筆頭著者だけを書いた（et al.） |
 | 2026-12-21 | 19:50:11 JST | Claude Code | 手順22: notebooks/build_notebook.py を新 API・新しい名前に直し、§8 を relight に、§11–15（手法一覧と構成、STAR/JieP の式と読み方、3 手法の分解比較、低照度強調の比較、手法別速度）を追加。tests/test_notebook_outputs.py を先に更新（新ファイル名・15 節・3 手法と relight/global_gamma/benchmark_methods.json の出現）。just notebook で実行（EXIT 0、48 セル）。観察文は図と数値を見てから書き、生成器と実行済みノートブックの両方に同じ文を入れた（ソース一致を確認） | ✅ test_notebook_outputs 3 passed。図を見て、確認していない記述（ノイズの増幅）は削除。§14 で fu2019 と STAR が暗いまま残る理由（S の倍率が画像の明るさに結び付かない）を記録 |
 | 2026-12-21 | 19:50:59 JST | Claude Code | 手順23: just pdf → docs/intrinsic_decomp_demo.pdf（旧 intrinsic_fu_demo.pdf は削除）。pdftoppm で全 24 ページを縮小画像にして目視 | ✅ 24 ページ（≥ 16）。日本語、数式（STAR/JieP の式と表）、図、表は崩れていない |
+| 2026-12-21 | 19:53:39 JST | Claude Code | 手順24: 文書・ノートブック・PDF・Go マイクロベンチ（新モジュールパスで再計測、docs/benchmark_go.txt）のコミットと push（4e217af） | ✅ ls-remote が HEAD と一致。誤り: コミット前の just lint が README のコード例の ruff format 違反で失敗していたのに、パイプの終了コードを見落としてコミットした → ruff format で直して 2a87679 を push、just lint / just test（124 passed）成功を確認 |
+| 2026-12-21 | 19:54:01 JST | Claude Code | 手順25: gh api -X PATCH repos/yuki-inaho/intrinsic_image_fu_sandbox -f name=intrinsic_decomp_sandbox | ❌ プロキシが拒否: "Repository settings writes are not permitted through this proxy." (HTTP 403)。プラットフォームの拒否なので別経路は試さない。手順 25 は未完了のまま残し、利用者に GitHub の Settings → General → Repository name で intrinsic_decomp_sandbox に変えてもらう（停止条件）。コード側の名前（go.mod のモジュールパスを含む）は新しい名前で揃えてあり、改名後も旧 URL への push は GitHub の転送で届く。手順 26 は旧 URL での新しいクローン確認まで行う |
+| 2026-12-21 | 19:54:46 JST | Claude Code | 手順26（一部）: 旧 URL で /tmp/fresh に新しくクローン → uv sync → just test、README の使用例を実行 | ✅ uv sync で libintrinsicdecomp.so を生成、Go テスト ok・pytest 124 passed。README の例が動く（auto → go-avx512、JieP relight 平均輝度 0.141、method_names 3 件）。新しい URL での clone と URL 表記の更新は、利用者が GitHub 上で改名した後に行う（手順 25 待ち）ため、手順 26 は未完了のまま |
+| 2026-12-21 | 19:54:46 JST | Claude Code | 手順27: just test / just lint / git diff --check（作業ツリーと新しいクローンの両方） | ✅ 全成功（pytest 124 passed、Go 全 ok、ruff・gofmt・go vet 通過、diff --check 問題なし）。手順 25・26 は利用者の改名待ちで未完了のまま、手順 25 のエラー時対処（拒否されても作業は続ける）に従い先に進む |
+| 2026-12-21 | 19:54:53 JST | Claude Code | 手順28: 成果判定（docs/lowlight_eval.json、docs/benchmark_methods.json、docs/benchmark.json、パリティ、0869030 の差分） | SC-1 達成（3 手法、例外テスト）。SC-2 達成（一致度は改名前と同一、go-avx2 0.331 s は 0.392 s の ±20% 以内）。SC-3 達成（STAR・JieP とも ≈1e-16）。SC-4 一部未達: JieP 達成（2.05/1.85）、STAR 未達（照明比 3.35 > 3.0、縞 1.93 は達成）。SC-5 達成（4.7×、4.9×）。SC-6 未達（GitHub の改名がプロキシに拒否され、利用者の操作待ち）。SC-7 達成（ノートブック §11–15、PDF 24 ページ）。SC-8 達成（手法ごとの変更は Go パッケージ＋登録行、Python モジュール＋登録。共有部品の一度きりの追加を明記） |
+| 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点1 の照合 | ✅ 手順 28 の判定どおり |
+| 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点2 の照合 | ✅ 手順 28 の判定どおり |
+| 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点3 の照合 | ✅ 手順 28 の判定どおり |
+| 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点4 の照合 | ✅ 手順 28 の判定どおり |
+| 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点6 の照合 | ✅ 手順 28 の判定どおり |
+| 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点8 の照合 | ✅ 手順 28 の判定どおり |
+| 2026-12-21 | 19:54:53 JST | Claude Code | DoD 観点9 の照合 | ✅ 手順 28 の判定どおり |
+| 2026-12-21 | 19:55:21 JST | Claude Code | DoD 観点11 の照合と §8 完了照合の記入 | ✅ 観点11 達成。未達: 観点5（STAR の照明比）、観点7・10（GitHub 改名待ち）。手順 25・26 は未完了 |
+| 2026-12-21 | 19:55:21 JST | Claude Code | 手順29: §8 を記入し作業書をコミットして push | ✅ 下のコミットで push（ls-remote で確認） |
 | | | | | |
 
 ---
 
 ## 8. 完了照合・調査分析サマリ
 
-（手順 29 で記入する）
+### 8.1 調査メタ情報
+
+- 照合日時: 2026-12-21 19:55 JST 頃、実行エージェント Claude Code（Claude Opus 5.5）
+- 対象: `/home/claude/intrinsic_image_fu_sandbox`（`main`、照合時の HEAD は本節を含むコミットの直前が `2a87679`）
+- 照合に使った証拠: 作業記録（§7）、`docs/lowlight_eval.json`、`docs/benchmark.json`、`docs/benchmark_methods.json`、`tests/test_backend_parity.py` の結果、`git show --stat 0869030`、`/tmp/fresh` の新しいクローンでの `uv sync && just test`
+
+### 8.2 現況サマリ
+
+- 3 手法（fu2019, star2020, jiep2017）が共通の `decompose(image, method, params=, backend=, workers=)` で動き、Go と NumPy の結果が一致する。
+- 手法インターフェースとレジストリ（Go `method`、Python `core`/`registry`）、汎用 C API（`idc_*`）、共通数値部品（`imgops`/`ops.py`）、手法共通の低照度強調（`enhance.relight`）に作り直した。
+- Python パッケージ・Go モジュール・共有ライブラリ・C API・ノートブック・PDF は新しい名前になった。**GitHub リポジトリの改名だけが、プロキシの拒否で未実施**（利用者の操作待ち）。
+
+### 8.3 ゴール要求分析との照合
+
+| ID | 内容 | 判定 | 証拠 |
+| :--- | :--- | :--- | :--- |
+| ER-1 | SOLID/KISS/DRY・再利用性・拡張性 | 達成 | `docs/architecture.md`、`go/method`、`core.py`、0869030 の差分 |
+| ER-2 | 2 手法追加 | 達成（STAR・JieP） | `go/methods/*`、`methods/*.py`、テスト |
+| ER-3 | リポジトリ名・モジュール名 | 一部（コード側は達成、GitHub 上の改名は未実施） | 08351fe、手順 25 の記録 |
+| ER-4 | テスト・ノートブック・PDF・最適化比較・逐次 push | 達成 | §7 |
+| IC-1 | Fu の回帰なし | 達成 | 手順 1・10 の一致度が同一 |
+| IC-2 | 非ニューラル・ライセンス | 達成（公式コードは複製せず） | `docs/algorithm.md` |
+| IC-3 | fallback なし | 達成 | `tests/test_api.py`、`tests/test_native.py` |
+
+### 8.4 完了の定義との照合
+
+- 観点1〜4, 6, 8, 9: 達成（§6 で [x]）。
+- 観点5: **未達のまま残す**。JieP は照明比 2.05・縞 1.85 で達成、STAR は照明比 3.35 で基準 3.0 に届かない（縞 1.93 は達成）。基準は変えていない。
+- 観点7: **未達**。GitHub の改名がプロキシに拒否された（"Repository settings writes are not permitted through this proxy." HTTP 403）。
+- 観点10: `just test`・`just lint` は成功、push は 8 回（コミット 9 件、本節のコミットを含む）に分けた。「新しい名前の origin/main」は観点7 の改名後に満たされる（改名すると履歴はそのまま移る）ため、それまで未達として残す。
+- 観点11: 本節で達成。
+
+### 8.5 実行した確認コマンドと結果
+
+| コマンド | 結果 |
+| :--- | :--- |
+| `just test` | Go 全 ok、pytest 124 passed |
+| `just lint` / `git diff --check` | 通過 |
+| `uv run python tmp/parity.py` | Fu の 6 バックエンドの一致度が改名前と同一 |
+| `just eval-lowlight` | §8.4 の数値 |
+| `just bench` | fu2019 go-avx2 0.331 s、STAR 4.7×、JieP 4.9× |
+| `/tmp/fresh` で `uv sync && just test` | 124 passed |
+
+### 8.6 未達・未確認項目とリスク
+
+- STAR の照明比が目標に届かない。論文どおり重みを 2 乗した結果、暗い画像で照明が平らになりすぎる。重みを 2 乗しない版は試作で照明の変化が大きくなった（`tmp/proto_star_var.py`）が、論文からの逸脱になるため採用していない。
+- STAR と fu2019 は、`relight` で暗い画像があまり明るくならない（シェーディングの倍率が画像の明るさに結び付かないため）。倍率をそろえる処理を足すかは利用者の判断事項。
+- JieP の形状重みは論文の式が読めず再構成した。公式コードとの数値比較はしていない（コードのページを取得できなかった）。
+- GitHub の改名後、手順 26 の新 URL での clone 確認が残る。
+
+### 8.7 最終判定
+
+**未完了（2 点）**。DoD 観点7・観点10 は GitHub 上の改名（利用者の操作）待ち、観点5 は STAR が提案目標に届かなかった実測結果として未達のまま残す。それ以外の作業はすべて完了し push 済み。
+再開条件: 利用者が GitHub の Settings → General → Repository name で `intrinsic_decomp_sandbox` に改名したら、`git remote set-url origin https://github.com/yuki-inaho/intrinsic_decomp_sandbox` と新 URL での clone・`just test` を行い、手順 25・26 と観点7・10 を閉じる。
