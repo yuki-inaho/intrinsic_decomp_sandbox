@@ -1,6 +1,6 @@
 # Backend benchmark
 
-Input: synthetic scene seed 0 (patches), 480×640, 30 iterations (tolerances off), 1 warm-up + 5 timed runs, median of wall clock of `intrinsic_fu.decompose()`, 4 workers.
+Input: synthetic scene seed 0 (patches), 480×640, 30 iterations (tolerances off), 1 warm-up + 5 timed runs, median of wall clock of `intrinsic_decomp.decompose()`, 4 workers.
 Machine: Intel(R) Xeon(R) Processor, 4 CPUs, SIMD avx, avx2, fma, avx512f; go version go1.27.5 linux/amd64; NumPy 2.5.5; commit 9c9b063.
 
 | backend | what it adds | median [s] | min–max [s] | per iteration [ms] | speed-up vs numpy |

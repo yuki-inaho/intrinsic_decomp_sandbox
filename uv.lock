@@ -494,7 +494,7 @@ wheels = [
 ]
 
 [[package]]
-name = "intrinsic-fu"
+name = "intrinsic-decomp"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -1,4 +1,4 @@
-"""intrinsic_fu: intrinsic image decomposition of Fu, Zhang and Xiao (ICME 2019).
+"""intrinsic_decomp: intrinsic image decomposition of Fu, Zhang and Xiao (ICME 2019).
 
 An RGB image I in [0, 1] is split into reflectance R (RGB) and grey shading S with
 I ≈ R × S and I ≤ S, by an L0 reflectance-sparsity prior, a smooth-shading prior and an

@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 from conftest import make_test_image
 
-import intrinsic_fu as ifu
-from intrinsic_fu import _native
-from intrinsic_fu.errors import BackendUnavailableError, NativeError
+import intrinsic_decomp as ifu
+from intrinsic_decomp import _native
+from intrinsic_decomp.errors import BackendUnavailableError, NativeError
 
 
 def test_library_loads_and_reports_version():

@@ -1,9 +1,9 @@
-package decomp
+package fu2019
 
 import (
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/fft"
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/par"
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/vfft"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/fft"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/par"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/vfft"
 )
 
 // aosFilter is the straightforward screened-Poisson solve used by go-naive and

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from intrinsic_fu import baselines, synthetic
+from intrinsic_decomp import baselines, synthetic
 
 
 @pytest.mark.parametrize("kind", synthetic.KINDS)

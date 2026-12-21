@@ -30,11 +30,11 @@ indices round(i·(N−1)/3), i = 0..3, and in each the image with the smallest i
 | ffe2cde5c3f07e839eee174e73a4f888 | 000004 |
 
 The files are unmodified and redistributed under CC BY 4.0 with `data/cgintrinsics/ATTRIBUTION.txt`.
-They are loaded by `intrinsic_fu.datasets.cgintrinsics_samples()` and evaluated in section 10 of
+They are loaded by `intrinsic_decomp.datasets.cgintrinsics_samples()` and evaluated in section 10 of
 the notebook. The stored 8-bit values are used as they are, because the ratio image / albedo is
 closer to grey (smaller spread across channels) in that encoding than after sRGB linearisation.
 
-Also used: synthetic ground-truth scenes (`intrinsic_fu.synthetic`) and CC0 /
+Also used: synthetic ground-truth scenes (`intrinsic_decomp.synthetic`) and CC0 /
 public-domain photographs shipped with scikit-image (`data/SOURCES.md`).
 
 To fetch more CGIntrinsics members:

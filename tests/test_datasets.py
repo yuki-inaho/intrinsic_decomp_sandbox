@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from intrinsic_fu import datasets
+from intrinsic_decomp import datasets
 
 
 def test_four_cgintrinsics_samples_are_shipped():

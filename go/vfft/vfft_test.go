@@ -6,8 +6,8 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/fft"
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/simd"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/fft"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/simd"
 )
 
 var sizes = []int{1, 2, 3, 5, 8, 12, 16, 60, 64, 97, 100, 128, 243, 427, 480, 640}

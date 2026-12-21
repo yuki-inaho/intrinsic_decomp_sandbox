@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from intrinsic_fu import images
+from intrinsic_decomp import images
 
 
 def test_every_image_has_license_and_source():

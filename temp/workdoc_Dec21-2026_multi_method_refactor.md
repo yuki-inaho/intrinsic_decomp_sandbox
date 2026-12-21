@@ -224,16 +224,16 @@ src/intrinsic_decomp/
 ### フェーズ 2: 再設計と改名
 
 ### 手順 6: Python パッケージとビルド周りの改名
-- [ ] 🖐 **操作**: `git mv src/intrinsic_fu src/intrinsic_decomp`、`pyproject.toml`（name, パッケージ、ruff）、`hatch_build.py`、`justfile`、`.gitignore`、テストと scripts/benchmarks/notebooks の import を `intrinsic_decomp` に置換し、共有ライブラリ名を `libintrinsicdecomp.so` にする。
-- [ ] 🔎 **確認**: `rg -n "intrinsic_fu|libintrinsicfu" --glob '!temp/**' --glob '!docs/*.pdf'` が 0 件（ノートブック出力と旧作業書を除く）。
-- [ ] 🧪 **テスト**: `uv sync && just test-py` が 76 passed（改名だけで挙動不変）。
-- [ ] 🛠 **エラー時対処**: hatch フックが古い出力先を探す場合は `hatch_build.py` の出力パスを確認。`uv sync` 後も import できない場合は `.venv` を消して再同期。
+- [x] 🖐 **操作**: `git mv src/intrinsic_fu src/intrinsic_decomp`、`pyproject.toml`（name, パッケージ、ruff）、`hatch_build.py`、`justfile`、`.gitignore`、テストと scripts/benchmarks/notebooks の import を `intrinsic_decomp` に置換し、共有ライブラリ名を `libintrinsicdecomp.so` にする。
+- [x] 🔎 **確認**: `rg -n "intrinsic_fu|libintrinsicfu" --glob '!temp/**' --glob '!docs/*.pdf'` が 0 件（ノートブック出力と旧作業書を除く）。
+- [x] 🧪 **テスト**: `uv sync && just test-py` が 76 passed（改名だけで挙動不変）。
+- [x] 🛠 **エラー時対処**: hatch フックが古い出力先を探す場合は `hatch_build.py` の出力パスを確認。`uv sync` 後も import できない場合は `.venv` を消して再同期。
 
 ### 手順 7: Go モジュールの改名と `decomp` → `methods/fu2019`
-- [ ] 🖐 **操作**: `go.mod` の module を新パスにし、全 import を置換、`git mv go/decomp go/methods/fu2019` でパッケージ名を `fu2019` に、C API 接頭辞を `idc_` に変える（中身はまだ Fu 専用のまま）。
-- [ ] 🔎 **確認**: `go vet ./...` 成功、`rg -n "intrinsic_image_fu_sandbox|ifu_" go src` が 0 件。
-- [ ] 🧪 **テスト**: `just test` が全成功（Go と Python）。
-- [ ] 🛠 **エラー時対処**: import の取りこぼしは `go build ./...` のエラー行から直す。
+- [x] 🖐 **操作**: `go.mod` の module を新パスにし、全 import を置換、`git mv go/decomp go/methods/fu2019` でパッケージ名を `fu2019` に、C API 接頭辞を `idc_` に変える（中身はまだ Fu 専用のまま）。
+- [x] 🔎 **確認**: `go vet ./...` 成功、`rg -n "intrinsic_image_fu_sandbox|ifu_" go src` が 0 件。
+- [x] 🧪 **テスト**: `just test` が全成功（Go と Python）。
+- [x] 🛠 **エラー時対処**: import の取りこぼしは `go build ./...` のエラー行から直す。
 
 ### 手順 8: Go `method` パッケージ（インターフェース・レジストリ・共通検証）
 - [ ] 🖐 **操作**: `go/method/method.go` に `Method` インターフェース（Name, NumParams, HistoryNames, Backends, Available, Decompose）、`Result`、`Register/Lookup/Names`、`ValidateImage` を作り、`method_test.go` を先に書く。
@@ -450,6 +450,8 @@ just notebook && just pdf    # ノートブック実行と PDF
 | 2026-12-21 | 19:24:03 JST | Claude Code | 手順4: 評価条件の固定（§2.2、SC-2〜SC-5） | ✅ 閾値は作成時のまま固定（照明比 ≤ 3.0・縞コントラスト ≥ 1.6、Go 4 ワーカー ≥ NumPy の 3 倍、Fu 一致度・go-avx2 ±20%）。変更は §2.2 の理想値の説明文の訂正のみ。STAR の照明比が未達になる可能性を記録（試作 3.35） |
 | 2026-12-21 | 19:24:03 JST | Claude Code | 手順5: 設計の確定 | ✅ §2.1 の構成・名前・汎用 C API で確定。試作による設計変更なし（STAR 重みは論文どおり 2 乗、JieP の R は 1 を超えうるがクリップしない） |
 | 2026-12-21 | 19:24:03 JST | Claude Code | フェーズ1完了・フェーズ2開始 | - |
+| 2026-12-21 | 19:24:30 JST | Claude Code | 手順6: Python パッケージ改名（git mv src/intrinsic_fu→src/intrinsic_decomp、pyproject/hatch_build/justfile/.gitignore/tests/scripts/benchmarks/notebook 生成器/docs の置換、.venv 作り直し） | ✅ uv sync で libintrinsicdecomp.so を生成、pytest 76 passed。残る intrinsic_fu はノートブック名 intrinsic_fu_demo（手順 22 で改名）と実行済み .ipynb の出力のみ |
+| 2026-12-21 | 19:24:50 JST | Claude Code | 手順7: Go モジュール改名（go.mod と全 import）、git mv go/decomp→go/methods/fu2019（package fu2019）、C API 接頭辞 ifu_→idc_（Go と Python） | ✅ go vet / go build 成功、just test: Go 全 ok・pytest 76 passed。go/src/tests に旧モジュールパス・ifu_ なし |
 | | | | | |
 
 ---

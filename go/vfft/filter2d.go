@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/par"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/par"
 )
 
 const tileSize = 32

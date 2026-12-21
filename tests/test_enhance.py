@@ -1,8 +1,8 @@
 import numpy as np
 from conftest import make_test_image
 
-import intrinsic_fu as ifu
-from intrinsic_fu import enhance
+import intrinsic_decomp as ifu
+from intrinsic_decomp import enhance
 
 
 def test_low_light_enhancement_brightens():

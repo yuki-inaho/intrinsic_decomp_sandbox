@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-import intrinsic_fu as ifu
+import intrinsic_decomp as ifu
 
 TOL = {
     "go-naive": 1e-6,

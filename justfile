@@ -1,14 +1,14 @@
-# intrinsic-fu tasks. Run `just --list`.
+# intrinsic-decomp tasks. Run `just --list`.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-lib := "src/intrinsic_fu/_lib/libintrinsicfu.so"
+lib := "src/intrinsic_decomp/_lib/libintrinsicdecomp.so"
 
 default:
     @just --list
 
 # Build the Go core as a C shared library used by the Python package
 build-go:
-    mkdir -p src/intrinsic_fu/_lib
+    mkdir -p src/intrinsic_decomp/_lib
     cd go && CGO_ENABLED=1 go build -buildmode=c-shared -trimpath -o ../{{lib}} ./capi
 
 # Install/refresh the uv environment (the hatch hook also builds the Go library)

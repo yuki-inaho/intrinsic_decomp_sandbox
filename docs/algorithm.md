@@ -62,4 +62,4 @@ about 1e-6 (mean absolute difference of `R`), see `tests/test_backend_parity.py`
 
 ## Low-light enhancement (paper §4.3)
 
-`S' = S^{1/γ}` with `γ = 2.2`, enhanced image `R' = I / S'` (`intrinsic_fu.enhance.low_light`).
+`S' = S^{1/γ}` with `γ = 2.2`, enhanced image `R' = I / S'` (`intrinsic_decomp.enhance.low_light`).

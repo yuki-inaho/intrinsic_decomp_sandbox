@@ -56,7 +56,7 @@ class RemoteZip:
 
     def _get(self, start: int | None, end: int | None, suffix: int | None = None) -> tuple[bytes, int]:
         rng = f"bytes=-{suffix}" if suffix is not None else f"bytes={start}-{end}"
-        req = urllib.request.Request(self.url, headers={"Range": rng, "User-Agent": "intrinsic-fu-fetch/0.1"})
+        req = urllib.request.Request(self.url, headers={"Range": rng, "User-Agent": "intrinsic-decomp-fetch/0.1"})
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             if resp.status != 206:
                 raise RuntimeError(

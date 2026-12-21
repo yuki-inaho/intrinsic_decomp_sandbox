@@ -1,13 +1,13 @@
-package decomp
+package fu2019
 
 import (
 	"fmt"
 	"math"
 	"runtime"
 
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/par"
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/simd"
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/vfft"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/par"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/simd"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/vfft"
 )
 
 // Result of a decomposition. R is H×W×3 (interleaved RGB, row-major) and S is H×W.
@@ -60,14 +60,14 @@ func Decompose(img []float64, h, w int, p Params, b Backend, workers int) (*Resu
 		return nil, err
 	}
 	if h < 2 || w < 2 {
-		return nil, fmt.Errorf("decomp: image must be at least 2x2, got %dx%d", h, w)
+		return nil, fmt.Errorf("fu2019: image must be at least 2x2, got %dx%d", h, w)
 	}
 	if len(img) != h*w*3 {
-		return nil, fmt.Errorf("decomp: image has %d values, want H*W*3 = %d", len(img), h*w*3)
+		return nil, fmt.Errorf("fu2019: image has %d values, want H*W*3 = %d", len(img), h*w*3)
 	}
 	for i, v := range img {
 		if !(v >= 0 && v <= 1) {
-			return nil, fmt.Errorf("decomp: image value %g at index %d is outside [0, 1]", v, i)
+			return nil, fmt.Errorf("fu2019: image value %g at index %d is outside [0, 1]", v, i)
 		}
 	}
 	if workers <= 0 {
@@ -89,7 +89,7 @@ func Decompose(img []float64, h, w int, p Params, b Backend, workers int) (*Resu
 	case AVX512:
 		res = run[float32](img, h, w, p, soaSolver[float32]{vfft.NewFilter2D[float32](h, w, simd.AVX512Kernels(), workers), make([]float32, h*w)}, workers)
 	default:
-		return nil, fmt.Errorf("decomp: unknown backend %d", int(b))
+		return nil, fmt.Errorf("fu2019: unknown backend %d", int(b))
 	}
 	res.Backend, res.Workers = b, workers
 	return res, nil

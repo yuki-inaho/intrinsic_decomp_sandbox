@@ -16,8 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
-import intrinsic_fu as ifu
-from intrinsic_fu import baselines, metrics, synthetic
+import intrinsic_decomp as ifu
+from intrinsic_decomp import baselines, metrics, synthetic
 
 ROOT = Path(__file__).resolve().parents[1]
 ABLATIONS = {

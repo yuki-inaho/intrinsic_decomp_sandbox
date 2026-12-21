@@ -1,4 +1,4 @@
-// Package decomp implements the intrinsic image decomposition of Fu, Zhang and Xiao,
+// Package fu2019 implements the intrinsic image decomposition of Fu, Zhang and Xiao,
 // "Towards High-Quality Intrinsic Images in the Wild" (ICME 2019): an image I is
 // split into RGB reflectance R and grey shading S (I = R × S, I ≤ S) by minimising
 //
@@ -6,7 +6,7 @@
 //
 // with the ADMM / FFT scheme of the paper (Eqs. 8-14). See docs/algorithm.md for the
 // equations and for the points where the paper is ambiguous and how they are read.
-package decomp
+package fu2019
 
 import (
 	"fmt"
@@ -58,23 +58,23 @@ func (p Params) Validate() error {
 	for name, v := range map[string]float64{"LambdaR": p.LambdaR, "LambdaS": p.LambdaS, "LambdaA": p.LambdaA,
 		"SBar": p.SBar, "EpsR": p.EpsR, "EpsS": p.EpsS} {
 		if !finite(v) || v < 0 {
-			return fmt.Errorf("decomp: %s must be finite and >= 0, got %g", name, v)
+			return fmt.Errorf("fu2019: %s must be finite and >= 0, got %g", name, v)
 		}
 	}
 	if !finite(p.Mu0) || p.Mu0 <= 0 {
-		return fmt.Errorf("decomp: Mu0 must be > 0, got %g", p.Mu0)
+		return fmt.Errorf("fu2019: Mu0 must be > 0, got %g", p.Mu0)
 	}
 	if !finite(p.MuFactor) || p.MuFactor < 1 {
-		return fmt.Errorf("decomp: MuFactor must be >= 1, got %g", p.MuFactor)
+		return fmt.Errorf("fu2019: MuFactor must be >= 1, got %g", p.MuFactor)
 	}
 	if !finite(p.Sigma) || p.Sigma <= 0 {
-		return fmt.Errorf("decomp: Sigma must be > 0, got %g", p.Sigma)
+		return fmt.Errorf("fu2019: Sigma must be > 0, got %g", p.Sigma)
 	}
 	if p.MaxIter < 1 {
-		return fmt.Errorf("decomp: MaxIter must be >= 1, got %d", p.MaxIter)
+		return fmt.Errorf("fu2019: MaxIter must be >= 1, got %d", p.MaxIter)
 	}
 	if p.Sparsity < L0 || p.Sparsity > L2 {
-		return fmt.Errorf("decomp: unknown sparsity %d", int(p.Sparsity))
+		return fmt.Errorf("fu2019: unknown sparsity %d", int(p.Sparsity))
 	}
 	return nil
 }

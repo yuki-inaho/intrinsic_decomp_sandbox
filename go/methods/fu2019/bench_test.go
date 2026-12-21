@@ -1,4 +1,4 @@
-package decomp
+package fu2019
 
 import "testing"
 

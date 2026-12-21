@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from intrinsic_fu import metrics
+from intrinsic_decomp import metrics
 
 
 def test_si_mse_is_zero_for_scaled_copy():

@@ -2,7 +2,7 @@
 
 Input: synthetic scene seed 0 ("patches") at H×W; tolerances disabled so that every
 backend runs exactly --iters iterations; --warmup untimed runs, then --repeats timed runs
-of intrinsic_fu.decompose() (wall clock of the whole call, including the conversion to
+of intrinsic_decomp.decompose() (wall clock of the whole call, including the conversion to
 and from the Go core). Thread scaling is measured for go-parallel and the fastest Go
 backend. Writes benchmark.json, benchmark.md and benchmark.png into --out.
 """
@@ -24,8 +24,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-import intrinsic_fu as ifu  # noqa: E402
-from intrinsic_fu import _native, synthetic  # noqa: E402
+import intrinsic_decomp as ifu  # noqa: E402
+from intrinsic_decomp import _native, synthetic  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -101,7 +101,7 @@ def write_markdown(data: dict, path: Path) -> None:
         "",
         f"Input: synthetic scene seed 0 (patches), {c['height']}×{c['width']}, {c['iters']} iterations "
         f"(tolerances off), {c['warmup']} warm-up + {c['repeats']} timed runs, median of wall clock of "
-        f"`intrinsic_fu.decompose()`, {c['workers']} workers.",
+        f"`intrinsic_decomp.decompose()`, {c['workers']} workers.",
         f"Machine: {m['cpu']}, {m['cpu_count']} CPUs, SIMD {', '.join(m['simd_flags'])}; {m['go']}; "
         f"NumPy {m['numpy']}; commit {m['git_commit']}{' (dirty)' if m['git_dirty'] else ''}.",
         "",
@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
             "repeats": args.repeats,
             "workers": args.workers,
             "input": "synthetic.make_scene(0, 'patches')",
-            "timing": "wall clock of intrinsic_fu.decompose(), time.perf_counter",
+            "timing": "wall clock of intrinsic_decomp.decompose(), time.perf_counter",
         },
         "machine": machine_info(),
         "results": results,

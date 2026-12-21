@@ -69,6 +69,6 @@ def load(name: str) -> np.ndarray:
     try:
         import skimage.data
     except ImportError as e:  # explicit: no other image source is used
-        raise ImportError("intrinsic_fu.images needs scikit-image: install the 'examples' extra") from e
+        raise ImportError("intrinsic_decomp.images needs scikit-image: install the 'examples' extra") from e
     img = getattr(skimage.data, NATURAL_IMAGES[name].loader)()
     return np.ascontiguousarray(img[..., :3], dtype=np.float64) / 255.0

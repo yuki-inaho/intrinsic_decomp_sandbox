@@ -17,7 +17,7 @@ md(r"""
 # 内在画像分解 Fu, Zhang & Xiao (ICME 2019) の Go＋Python 実装：動作確認ノート
 
 論文: G. Fu, Q. Zhang, C. Xiao, *Towards High-Quality Intrinsic Images in the Wild*, ICME 2019.
-パッケージ: `intrinsic_fu`（このリポジトリ）。ソルバ本体は Go（AVX2 / AVX-512 カーネルを含む 6 バックエンド）、
+パッケージ: `intrinsic_decomp`（このリポジトリ）。ソルバ本体は Go（AVX2 / AVX-512 カーネルを含む 6 バックエンド）、
 `numpy` バックエンドは式どおりの参照実装。
 
 このノートで確かめること:
@@ -70,8 +70,8 @@ import json, time, platform
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
-import intrinsic_fu as ifu
-from intrinsic_fu import synthetic, baselines, metrics, images, enhance, _native
+import intrinsic_decomp as ifu
+from intrinsic_decomp import synthetic, baselines, metrics, images, enhance, _native
 
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 plt.rcParams.update({"figure.dpi": 90, "axes.titlesize": 9, "font.size": 8})
@@ -367,7 +367,7 @@ CGIntrinsics（約 32 GB の ZIP）から `scripts/fetch_dataset_samples.py` で
 """)
 
 code(r"""
-from intrinsic_fu import datasets
+from intrinsic_decomp import datasets
 samples = datasets.cgintrinsics_samples()
 print("              |  si-MSE R            | LMSE R        | si-MSE S")
 print("scene clip% it | ours   B1     B2     | ours   B2     | ours   B2")

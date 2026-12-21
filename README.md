@@ -1,7 +1,7 @@
 # intrinsic_image_fu_sandbox: 内在画像分解（Fu, Zhang, Xiao ICME 2019）の Go＋Python 実装
 
 G. Fu, Q. Zhang, C. Xiao, *Towards High-Quality Intrinsic Images in the Wild*, ICME 2019 の手法を、
-Go で書いたソルバ（CPU 最適化した 6 バックエンド）を Python から呼ぶパッケージ `intrinsic_fu` として実装したものです。
+Go で書いたソルバ（CPU 最適化した 6 バックエンド）を Python から呼ぶパッケージ `intrinsic_decomp` として実装したものです。
 RGB 画像 `I` を反射率 `R`（RGB）とシェーディング `S`（白色光の 1 チャンネル）に `I ≈ R × S`, `I ≤ S` で分けます。
 論文の手法は学習を使わない最適化（L0 反射率スパース項＋シェーディング平滑項＋絶対スケール項を ADMM と FFT で解く）なので、全体を CPU で再現しています。
 
@@ -12,7 +12,7 @@ RGB 画像 `I` を反射率 `R`（RGB）とシェーディング `S`（白色光
 ベンチマーク、実行済みノートブック [notebooks/intrinsic_fu_demo.ipynb](notebooks/intrinsic_fu_demo.ipynb) とその PDF [docs/intrinsic_fu_demo.pdf](docs/intrinsic_fu_demo.pdf)。
 CGIntrinsics（CC BY 4.0）から 4 枚を取得し、正解反射率と比べる例題も入れています（[data/cgintrinsics](data/cgintrinsics)、ノートブック §10）。
 **まだのもの:** 論文の評価データ（IIW/SAW）での WHDR・AP の再現。配布サイトにこの作業環境から接続できなかったため（[docs/datasets.md](docs/datasets.md)）。
-作業の計画と記録は [temp/workdoc_Dec21-2026_intrinsic_fu_go_python.md](temp/workdoc_Dec21-2026_intrinsic_fu_go_python.md)。
+作業の計画と記録は [temp/workdoc_Dec21-2026_intrinsic_decomp_go_python.md](temp/workdoc_Dec21-2026_intrinsic_decomp_go_python.md)。
 
 ## 使い方
 
@@ -24,8 +24,8 @@ just --list                  # タスク一覧
 ```
 
 ```python
-import intrinsic_fu as ifu
-from intrinsic_fu import images
+import intrinsic_decomp as ifu
+from intrinsic_decomp import images
 
 img = images.load("coffee")  # H×W×3, float in [0, 1]（uint8 も可）
 res = ifu.decompose(img)  # backend="auto": go-avx512 → go-avx2 → go-soa32 の順に選ぶ
@@ -73,7 +73,7 @@ go/simd       複素バタフライ核（汎用 Go / AVX2+FMA / AVX-512F のア�
 go/vfft       SoA バッチ FFT、転置、2D の (a + bL) x = f ソルバ
 go/decomp     ADMM ソルバと 6 バックエンド
 go/capi       C ABI（-buildmode=c-shared）
-src/intrinsic_fu  Python パッケージ（api, reference, metrics, synthetic, baselines, images, enhance）
+src/intrinsic_decomp  Python パッケージ（api, reference, metrics, synthetic, baselines, images, enhance）
 tests/        pytest、benchmarks/ ベンチと合成評価、scripts/ データセット取得、notebooks/ ノートブック
 ```
 

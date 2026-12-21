@@ -5,8 +5,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/fft"
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/simd"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/fft"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/simd"
 )
 
 // screenedSpectrum is 1/(a + b*L) written out independently of LaplacianEigen.

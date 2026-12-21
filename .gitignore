@@ -13,4 +13,4 @@ dist/
 .ipynb_checkpoints/
 
 # Go shared library built by `just build-go` / the hatch build hook
-src/intrinsic_fu/_lib/
+src/intrinsic_decomp/_lib/

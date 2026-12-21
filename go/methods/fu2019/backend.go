@@ -1,9 +1,9 @@
-package decomp
+package fu2019
 
 import (
 	"fmt"
 
-	"github.com/yuki-inaho/intrinsic_image_fu_sandbox/go/simd"
+	"github.com/yuki-inaho/intrinsic_decomp_sandbox/go/simd"
 )
 
 // Backend selects the implementation of the FFT solves and the data layout.
@@ -38,7 +38,7 @@ func ParseBackend(name string) (Backend, error) {
 			return b, nil
 		}
 	}
-	return 0, fmt.Errorf("decomp: unknown backend %q", name)
+	return 0, fmt.Errorf("fu2019: unknown backend %q", name)
 }
 
 // Available returns nil if the backend can run on this CPU, else the reason it cannot.
@@ -50,12 +50,12 @@ func (b Backend) Available() error {
 		if simd.HasAVX2() {
 			return nil
 		}
-		return fmt.Errorf("decomp: backend go-avx2 needs AVX2 and FMA, which this CPU lacks")
+		return fmt.Errorf("fu2019: backend go-avx2 needs AVX2 and FMA, which this CPU lacks")
 	case AVX512:
 		if simd.HasAVX512() {
 			return nil
 		}
-		return fmt.Errorf("decomp: backend go-avx512 needs AVX-512F, which this CPU lacks")
+		return fmt.Errorf("fu2019: backend go-avx512 needs AVX-512F, which this CPU lacks")
 	}
-	return fmt.Errorf("decomp: unknown backend %d", int(b))
+	return fmt.Errorf("fu2019: unknown backend %d", int(b))
 }

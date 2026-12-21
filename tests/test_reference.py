@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from conftest import make_test_image
 
-from intrinsic_fu import Params
-from intrinsic_fu import reference as ref
+from intrinsic_decomp import Params
+from intrinsic_decomp import reference as ref
 
 
 def test_default_params_match_paper():

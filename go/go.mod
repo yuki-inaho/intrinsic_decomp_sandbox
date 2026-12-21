@@ -1,4 +1,4 @@
-module github.com/yuki-inaho/intrinsic_image_fu_sandbox/go
+module github.com/yuki-inaho/intrinsic_decomp_sandbox/go
 
 go 1.26.0
 
