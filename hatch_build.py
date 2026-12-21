@@ -1,6 +1,6 @@
 """Hatch build hook: compile the Go core into a C shared library next to the Python package.
 
-There is no pure-Python fallback: building intrinsic-fu requires a Go toolchain (>= 1.22) with cgo.
+There is no pure-Python fallback: building intrinsic-fu requires a Go toolchain (>= 1.26) with cgo.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ class GoSharedLibraryHook(BuildHookInterface):
         root = Path(self.root)
         go = shutil.which("go")
         if go is None:
-            raise RuntimeError("intrinsic-fu needs the Go toolchain (>= 1.22, cgo enabled) to build its core: https://go.dev/dl/")
+            raise RuntimeError("intrinsic-fu needs the Go toolchain (>= 1.26, cgo enabled) to build its core: https://go.dev/dl/")
         out = root / LIB_RELPATH
         out.parent.mkdir(parents=True, exist_ok=True)
         env = {**os.environ, "CGO_ENABLED": "1"}
